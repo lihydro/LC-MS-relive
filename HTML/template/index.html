@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>液质联用智能谱图分析系统</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  body {
+    background: radial-gradient(circle at 50% 38%, #0d2439 0%, #071528 42%, #02070f 100%);
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    color: #e6f4ff;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* ============ 背景画布 ============ */
+  #bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+  }
+
+  /* 暗角 */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%,
+                rgba(0,0,0,0) 35%, rgba(0,0,0,.68) 100%);
+  }
+
+  /* 扫描线质感 */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: .05;
+    background: repeating-linear-gradient(to bottom,
+      rgba(140,225,255,.9) 0px, rgba(140,225,255,.9) 1px,
+      transparent 1px, transparent 4px);
+  }
+
+  /* 顶部角标 */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 22px 26px;
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(95, 205, 255, .35);
+    background: rgba(12, 40, 66, .45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #7fd8ff;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .28s cubic-bezier(.2,.7,.3,1);
+    box-shadow: 0 0 0 rgba(80,200,255,0);
+  }
+  .icon-btn:hover {
+    color: #eafaff;
+    border-color: #6fd8ff;
+    background: rgba(30, 120, 190, .5);
+    box-shadow: 0 0 20px rgba(80, 200, 255, .55);
+    transform: scale(1.08);
+  }
+  .icon-btn:active { transform: scale(.96); }
+
+  .icon-btn svg { display: block; }
+
+  /* 主内容 */
+  .hero {
+    position: relative;
+    z-index: 5;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;     
+    padding-bottom: 17vh;          
+    text-align: center;
+    pointer-events: none;
+  }
+  .hero > * { pointer-events: auto; }
+
+  .badge {
+    font-size: 12px;
+    letter-spacing: .34em;
+    color: rgba(130, 215, 255, .75);
+    padding: 7px 20px;
+    border: 1px solid rgba(95, 205, 255, .22);
+    border-radius: 999px;
+    background: rgba(12, 45, 74, .32);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    margin-bottom: 26px;
+    animation: riseIn .9s cubic-bezier(.2,.7,.3,1) .05s both;
+  }
+
+  .title {
+    margin: 0;
+    font-size: clamp(26px, 4.2vw, 56px);
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-indent: .16em;            
+    background: linear-gradient(180deg, #ffffff 0%, #b9ecff 52%, #4fb8e8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 26px rgba(70, 190, 255, .45));
+    animation: riseIn 1s cubic-bezier(.2,.7,.3,1) .15s both;
+  }
+
+  .subtitle {
+    margin: 18px 0 0;
+    font-size: clamp(9px, 1vw, 12px);
+    letter-spacing: .30em;
+    text-indent: .30em;
+    color: rgba(130, 200, 235, .55);
+    text-transform: uppercase;
+    animation: riseIn 1s cubic-bezier(.2,.7,.3,1) .28s both;
+  }
+
+  /* 按钮 */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 48px;
+  }
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 208px;
+    padding: 16px 42px;
+    border-radius: 999px;
+    font-size: 16px;
+    letter-spacing: .14em;
+    text-indent: .14em;
+    text-decoration: none;
+    color: #d8f3ff;
+    border: 1px solid rgba(95, 205, 255, .45);
+    background: linear-gradient(180deg, rgba(20,70,110,.55), rgba(10,35,60,.55));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all .3s cubic-bezier(.2,.7,.3,1);
+    animation: riseIn .9s cubic-bezier(.2,.7,.3,1) .4s both;
+  }
+
+  .btn.primary {
+    color: #04141f;
+    font-weight: 700;
+    border-color: #a8eeff;
+    background: linear-gradient(180deg, #96e9ff 0%, #3bbaf0 100%);
+    box-shadow: 0 0 26px rgba(70, 190, 255, .55),
+                inset 0 1px 0 rgba(255,255,255,.7);
+  }
+
+  .btn:hover { transform: translateY(-3px); }
+
+  .btn.primary:hover {
+    box-shadow: 0 0 48px rgba(95, 215, 255, .95),
+                inset 0 1px 0 rgba(255,255,255,.7);
+  }
+
+  .btn.ghost:hover {
+    background: linear-gradient(180deg, rgba(40,130,190,.62), rgba(15,60,100,.62));
+    border-color: #6fd8ff;
+    box-shadow: 0 0 30px rgba(70, 190, 255, .45);
+  }
+
+  .btn:active { transform: translateY(-1px) scale(.985); }
+
+  /* 主按钮流光 */
+  .btn.primary::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg,
+      transparent 25%, rgba(255,255,255,.75) 50%, transparent 75%);
+    transform: translateX(-130%);
+    transition: transform .85s ease;
+    pointer-events: none;
+  }
+  .btn.primary:hover::before { transform: translateX(130%); }
+
+  /* 退出遮罩 */
+  .exit-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    display: grid;
+    place-items: center;
+    background: rgba(2, 8, 16, .94);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .5s ease, visibility .5s;
+  }
+  .exit-overlay.show { opacity: 1; visibility: visible; }
+
+  .exit-box { text-align: center; }
+  .exit-box p {
+    margin: 0 0 12px;
+    font-size: 20px;
+    letter-spacing: .16em;
+    color: #b9ecff;
+  }
+  .exit-box span {
+    font-size: 13px;
+    letter-spacing: .12em;
+    color: rgba(130, 200, 235, .5);
+  }
+
+  /* ============ 入场动画 ============ */
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(26px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 560px) {
+    .btn { min-width: 160px; padding: 14px 26px; font-size: 14px; }
+    .actions { gap: 14px; margin-top: 34px; }
+    .hero { padding-bottom: 12vh; }
+  }
+</style>
+</head>
+<body>
+
+
+<canvas id="bg"></canvas>
+<div class="vignette"></div>
+<div class="scanlines"></div>
+
+
+<div class="topbar">
+
+  <a class="icon-btn" href="#" id="btnHelp" title="帮助" aria-label="帮助">?</a>
+
+  <button class="icon-btn" id="btnClose" title="退出" aria-label="退出">
+    <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+      <path d="M1.6 1.6 L13.4 13.4 M13.4 1.6 L1.6 13.4"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </button>
+</div>
+
+<main class="hero">
+  <div class="badge">LC–MS · 智能谱图分析</div>
+
+  <h1 class="title">液质联用智能谱图分析系统</h1>
+  <p class="subtitle">LC-MS Intelligent Spectrum Analysis System</p>
+
+  <div class="actions">
+    <a class="btn primary" href="analysis.html" id="btnStart">开始分析</a>
+    <a class="btn ghost" href="database.html" id="btnDb">查看已有数据库</a>
+  </div>
+</main>
+
+<div class="exit-overlay" id="exitOverlay">
+  <div class="exit-box">
+    <p>分析会话已结束</p>
+    <span>您可以安全地关闭此页面</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('bg');
+  var ctx    = canvas.getContext('2d');
+
+  var W = 0, H = 0, DPR = 1;
+  var nodes = [];      // 原子
+  var hexes = [];      // 六元环
+  var peaks = [];      // 底部质谱峰
+  var MAX_LINK = 140;  // 成键的最大距离
+
+  var pointer = { tx: 0.5, ty: 0.5, x: 0.5, y: 0.5 };
+  var par = { x: 0, y: 0 };
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  function glowSprite(rgb) {
+    var size = 64;
+    var c = document.createElement('canvas');
+    c.width = c.height = size;
+    var g = c.getContext('2d');
+    var grd = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    grd.addColorStop(0,    'rgba(' + rgb + ',0.95)');
+    grd.addColorStop(0.22, 'rgba(' + rgb + ',0.42)');
+    grd.addColorStop(1,    'rgba(' + rgb + ',0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+  var SP_CYAN  = glowSprite('120,215,255');
+  var SP_GREEN = glowSprite('110,255,205');
+
+  function Atom() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.z = rand(0.25, 1);              // 深度：影响大小 / 速度 / 视差
+    this.vx = rand(-0.28, 0.28) * this.z;
+    this.vy = rand(-0.28, 0.28) * this.z;
+    this.r  = 1 + this.z * 2.2;
+    this.green = Math.random() < 0.26;
+    this.px = this.x;
+    this.py = this.y;
+  }
+
+  Atom.prototype.update = function (k) {
+    this.x += this.vx * k;
+    this.y += this.vy * k;
+
+    var m = 70;
+    if (this.x < -m) this.x = W + m;
+    else if (this.x > W + m) this.x = -m;
+    if (this.y < -m) this.y = H + m;
+    else if (this.y > H + m) this.y = -m;
+
+    this.px = this.x + par.x * 58 * this.z;
+    this.py = this.y + par.y * 40 * this.z;
+  };
+
+  Atom.prototype.draw = function () {
+    var s = this.r * 10;
+    ctx.globalAlpha = 0.30 + this.z * 0.55;
+    ctx.drawImage(this.green ? SP_GREEN : SP_CYAN,
+                  this.px - s / 2, this.py - s / 2, s, s);
+    ctx.globalAlpha = 1;
+
+    ctx.beginPath();
+    ctx.arc(this.px, this.py, this.r * 0.55, 0, Math.PI * 2);
+    ctx.fillStyle = this.green ? 'rgba(190,255,232,0.95)' : 'rgba(215,246,255,0.95)';
+    ctx.fill();
+  };
+
+  function Hexagon() {
+    this.x = rand(0, W);
+    this.y = rand(0, H);
+    this.r = rand(22, 80);
+    this.rot = rand(0, Math.PI * 2);
+    this.vr  = rand(-0.0035, 0.0035);
+    this.z   = rand(0.15, 0.7);
+    this.a   = rand(0.05, 0.16);
+    this.green = Math.random() < 0.4;
+  }
+
+  Hexagon.prototype.update = function (k) {
+    this.rot += this.vr * k;
+    this.y -= 0.08 * this.z * k;
+    if (this.y < -this.r * 2) {
+      this.y = H + this.r * 2;
+      this.x = rand(0, W);
+    }
+  };
+
+  Hexagon.prototype.draw = function () {
+    var px = this.x + par.x * 90 * this.z;
+    var py = this.y + par.y * 60 * this.z;
+    var col = this.green ? '110,255,205' : '120,210,255';
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(this.rot);
+
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var a = i * Math.PI / 3;
+      var x = Math.cos(a) * this.r;
+      var y = Math.sin(a) * this.r;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(' + col + ',' + this.a + ')';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, this.r * 0.55, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(' + col + ',' + (this.a * 0.55) + ')';
+    ctx.stroke();
+
+    ctx.restore();
+  };
+
+  function build() {
+    nodes = []; hexes = []; peaks = [];
+
+    var area = W * H;
+
+    var nodeCount = Math.max(38, Math.min(105, Math.round(area / 17000)));
+    for (var i = 0; i < nodeCount; i++) nodes.push(new Atom());
+
+    // 六元环
+    var hexCount = Math.max(5, Math.min(14, Math.round(W / 170)));
+    for (var j = 0; j < hexCount; j++) hexes.push(new Hexagon());
+
+    // 底部质谱峰
+    var peakCount = Math.max(24, Math.round(W / 28));
+    for (var p = 0; p < peakCount; p++) {
+      peaks.push({
+        x:  (p + 0.5) * (W / peakCount) + rand(-8, 8),
+        h:  rand(0.05, 0.30) * H,
+        z:  rand(0.25, 1),
+        w:  rand(1, 2.6),
+        ph: rand(0, Math.PI * 2)
+      });
+    }
+
+    // 成键距离自适应
+    MAX_LINK = Math.max(110, Math.min(170, Math.min(W, H) * 0.13));
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.width  = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    build();
+  }
+
+  function drawPeaks(now) {
+    var base = H + 30;
+    for (var i = 0; i < peaks.length; i++) {
+      var p = peaks[i];
+      var x = p.x + par.x * 46 * p.z;
+      var h = p.h * (0.88 + 0.12 * Math.sin(now * 0.001 + p.ph));
+      var y = base - h;
+
+      ctx.fillStyle = 'rgba(105,205,255,' + (0.035 + 0.10 * p.z) + ')';
+      ctx.fillRect(x, y, p.w, h);
+
+      // 峰顶亮线
+      ctx.fillStyle = 'rgba(165,240,255,' + (0.12 + 0.25 * p.z) + ')';
+      ctx.fillRect(x, y, p.w, 1.2);
+    }
+  }
+
+
+  var last = performance.now();
+
+  function loop(now) {
+    var dt = Math.min(now - last, 60);
+    last = now;
+    var k = dt / 16.667;   
+
+    pointer.x += (pointer.tx - pointer.x) * 0.075;
+    pointer.y += (pointer.ty - pointer.y) * 0.075;
+    par.x = (pointer.x - 0.5) * 2;
+    par.y = (pointer.y - 0.5) * 2;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 底部质谱峰
+    drawPeaks(now);
+
+    // ② 六元环
+    for (var i = 0; i < hexes.length; i++) {
+      hexes[i].update(k);
+      hexes[i].draw();
+    }
+
+    // 更新原子
+    for (var a = 0; a < nodes.length; a++) nodes[a].update(k);
+
+    // 化学键连线
+    ctx.lineWidth = 1;
+    for (var m = 0; m < nodes.length; m++) {
+      var n1 = nodes[m];
+      for (var n = m + 1; n < nodes.length; n++) {
+        var n2 = nodes[n];
+        var dx = n1.px - n2.px;
+        var dy = n1.py - n2.py;
+        var d2 = dx * dx + dy * dy;
+        if (d2 < MAX_LINK * MAX_LINK) {
+            
+          var d = Math.sqrt(d2);
+          var t = 1 - d / MAX_LINK;
+          var alpha = t * t * 0.42 * ((n1.z + n2.z) * 0.5);
+          ctx.strokeStyle = 'rgba(95,195,255,' + alpha.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.moveTo(n1.px, n1.py);
+          ctx.lineTo(n2.px, n2.py);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 原子
+    for (var q = 0; q < nodes.length; q++) nodes[q].draw();
+
+    // 鼠标位置光晕（跟随鼠标的科技光斑）
+    var gx = pointer.x * W;
+    var gy = pointer.y * H;
+    var g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 360);
+    g.addColorStop(0,   'rgba(90,210,255,0.13)');
+    g.addColorStop(0.4, 'rgba(60,160,255,0.05)');
+    g.addColorStop(1,   'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('pointermove', function (e) {
+    pointer.tx = e.clientX / window.innerWidth;
+    pointer.ty = e.clientY / window.innerHeight;
+  }, { passive: true });
+
+
+  window.addEventListener('pointerleave', function () {
+    pointer.tx = 0.5;
+    pointer.ty = 0.5;
+  });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 150);
+  });
+
+  /*  右上角：退出  */
+  document.getElementById('btnClose').addEventListener('click', function () {
+
+    try { window.close(); } catch (e) { /* 忽略 */ }
+
+    // 浏览器限制下无法关闭时，展示退出提示遮罩
+    setTimeout(function () {
+      if (!window.closed) {
+        document.getElementById('exitOverlay').classList.add('show');
+      }
+    }, 260);
+  });
+
+  /*  左上角帮助预留接口 */
+  document.getElementById('btnHelp').addEventListener('click', function (e) {
+
+    if (this.getAttribute('href') === '#') {
+      e.preventDefault();
+      console.log('[帮助] 请在此处接入帮助页面链接');
+    }
+  });
+
+  /* 两个主按钮预留接口 */
+  document.getElementById('btnStart').addEventListener('click', function (e) {
+    if (this.getAttribute('href') === 'analysis.html') {
+      e.preventDefault();
+      console.log('[开始分析] 请在此处接入分析页面链接');
+    }
+  });
+  document.getElementById('btnDb').addEventListener('click', function (e) {
+    if (this.getAttribute('href') === 'database.html') {
+      e.preventDefault();
+      console.log('[查看已有数据库] 请在此处接入数据库页面链接');
+    }
+  });
+  resize();
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

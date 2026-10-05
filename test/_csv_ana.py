@@ -1,0 +1,48 @@
+import pandas as pd
+from pathlib import Path
+import re
+
+p = Path(r"E:\software\Project\LC-MS-data\px_massspec_datasets.csv")
+df = pd.read_csv(p, encoding="utf-8-sig")
+print("总行数:", len(df))
+print("列:", list(df.columns))
+print()
+print("repository 分布:")
+print(df["repository"].value_counts(dropna=False))
+print()
+df["raw_files_num"] = pd.to_numeric(df["raw_files"], errors="coerce")
+print(f"raw_files 列: 非空率 = {df['raw_files'].notna().mean():.2%}")
+print(f"raw_files 数值有效 = {df['raw_files_num'].notna().sum()}/{len(df)}")
+print(df["raw_files_num"].describe())
+print()
+df["total_files_num"] = pd.to_numeric(df["total_files"], errors="coerce")
+print("total_files 数值:")
+print(df["total_files_num"].describe())
+print()
+print("files_raw_total 格式样例（前20）:")
+print(df["files_raw_total"].head(20).tolist())
+print()
+print("sdrf 非空率:", df["sdrf"].notna().mean())
+print()
+print("species Top 20:")
+print(df["species"].value_counts().head(20))
+print()
+def parse_xy(v):
+    if pd.isna(v): return None
+    s = str(v).strip()
+    m = re.match(r"^\s*(\d+)\s*/\s*(\d+)\s*$", s)
+    if m: return (int(m.group(1)), int(m.group(2)))
+    return None
+parsed = df["files_raw_total"].apply(parse_xy)
+ok = parsed.dropna()
+print(f"files_raw_total 解析成功:", len(ok), "/", len(df))
+x_sum = sum(v[0] for v in ok)
+y_sum = sum(v[1] for v in ok)
+print(f"  x(raw) 合计 = {x_sum},  y(total) 合计 = {y_sum}")
+print()
+# 按 repository 分组统计 raw 数
+print("按 repository 拆分统计 (x=raw count):")
+df2 = df.copy()
+df2["xy"] = parsed.apply(lambda v: v[0] if v is not None else None)
+gr = df2.groupby("repository")["xy"].agg(["count", "sum"])
+print(gr)

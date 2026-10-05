@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SLG Logo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    /* 背景已过滤：仅保留中性深色，不含原图蓝色颗粒与橙色光带 */
+    background: radial-gradient(ellipse at 50% 42%, #16181e 0%, #0a0b0e 60%, #050506 100%);
+    overflow: hidden;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .stage {
+    perspective: 850px;            /* 水平 rotateY 的立体透视 */
+    perspective-origin: 50% 45%;
+  }
+  .logo {
+    position: relative;
+    width: 933px;
+    height: 1403px;
+    transform-style: preserve-3d;
+    max-height: 88vh;
+  }
+  .tile {
+    position: absolute;
+    background-image: url("logo_foreground.png");
+    background-repeat: no-repeat;
+    background-size: 933px 1403px;
+    transform-origin: center center;
+    animation: sway var(--sway) ease-in-out infinite;
+    animation-delay: var(--sd);
+    will-change: transform, filter;
+  }
+  .face {
+    position: absolute; inset: 0;
+    background: inherit;
+    background-image: inherit;
+    background-size: inherit;
+    background-position: inherit;
+    /* 白色线条的微弱霓虹光晕 */
+    filter: drop-shadow(0 0 5px rgba(255,255,255,.55))
+            drop-shadow(0 0 14px rgba(190,210,255,.25));
+    animation: blink var(--blink) ease-in-out infinite;
+    animation-delay: var(--bd);
+    will-change: opacity;
+  }
+  /* 水平旋转（绕 Y 轴），幅度由各切片到中心的距离决定，边缘最大 3deg */
+  @keyframes sway {
+    0%   { transform: rotateY(calc(var(--amp) * -1)); filter: brightness(.82); }
+    50%  { transform: rotateY(var(--amp));           filter: brightness(1.08); }
+    100% { transform: rotateY(calc(var(--amp) * -1)); filter: brightness(.82); }
+  }
+  /* 周期性出现 / 消失 */
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0; }
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  @media (max-width: 600px) {
+    .logo { transform: scale(.62); }
+  }
+</style>
+</head>
+<body>
+  <h1 class="sr-only">SLG</h1>
+  <div class="stage">
+    <div class="logo">
+      <div class="tile" style="left:349px;top:0px;width:59px;height:58px;background-position:-349px -0px;--amp:2.415deg;--sway:11.53s;--blink:7.56s;--sd:-4.18s;--bd:-4.26s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:0px;width:58px;height:58px;background-position:-408px -0px;--amp:2.397deg;--sway:11.61s;--blink:7.61s;--sd:-4.18s;--bd:-4.26s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:58px;width:59px;height:58px;background-position:-349px -58px;--amp:2.211deg;--sway:12.42s;--blink:8.11s;--sd:-4.12s;--bd:-4.18s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:58px;width:58px;height:58px;background-position:-408px -58px;--amp:2.191deg;--sway:12.51s;--blink:8.16s;--sd:-4.11s;--bd:-4.17s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:58px;width:58px;height:58px;background-position:-466px -58px;--amp:2.191deg;--sway:12.51s;--blink:8.16s;--sd:-4.11s;--bd:-4.17s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:116px;width:59px;height:58px;background-position:-349px -116px;--amp:2.006deg;--sway:13.31s;--blink:8.65s;--sd:-4.00s;--bd:-4.05s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:116px;width:58px;height:58px;background-position:-408px -116px;--amp:1.984deg;--sway:13.40s;--blink:8.71s;--sd:-3.99s;--bd:-4.03s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:116px;width:58px;height:58px;background-position:-466px -116px;--amp:1.984deg;--sway:13.40s;--blink:8.71s;--sd:-3.99s;--bd:-4.03s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:116px;width:59px;height:58px;background-position:-524px -116px;--amp:2.006deg;--sway:13.31s;--blink:8.65s;--sd:-4.00s;--bd:-4.05s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:174px;width:59px;height:59px;background-position:-174px -174px;--amp:2.006deg;--sway:13.31s;--blink:8.65s;--sd:-4.00s;--bd:-4.05s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:174px;width:58px;height:59px;background-position:-233px -174px;--amp:1.917deg;--sway:13.69s;--blink:8.89s;--sd:-3.94s;--bd:-3.98s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:174px;width:59px;height:59px;background-position:-349px -174px;--amp:1.801deg;--sway:14.20s;--blink:9.20s;--sd:-3.83s;--bd:-3.86s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:174px;width:58px;height:59px;background-position:-408px -174px;--amp:1.777deg;--sway:14.30s;--blink:9.26s;--sd:-3.81s;--bd:-3.84s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:174px;width:58px;height:59px;background-position:-466px -174px;--amp:1.776deg;--sway:14.30s;--blink:9.26s;--sd:-3.81s;--bd:-3.84s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:174px;width:59px;height:59px;background-position:-524px -174px;--amp:1.800deg;--sway:14.20s;--blink:9.20s;--sd:-3.83s;--bd:-3.86s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:233px;width:58px;height:58px;background-position:-116px -233px;--amp:1.939deg;--sway:13.60s;--blink:8.83s;--sd:-3.95s;--bd:-3.99s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:233px;width:59px;height:58px;background-position:-174px -233px;--amp:1.824deg;--sway:14.10s;--blink:9.14s;--sd:-3.86s;--bd:-3.89s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:233px;width:58px;height:58px;background-position:-233px -233px;--amp:1.726deg;--sway:14.52s;--blink:9.40s;--sd:-3.76s;--bd:-3.78s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:233px;width:59px;height:58px;background-position:-349px -233px;--amp:1.596deg;--sway:15.08s;--blink:9.74s;--sd:-3.61s;--bd:-3.63s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:233px;width:58px;height:58px;background-position:-408px -233px;--amp:1.569deg;--sway:15.20s;--blink:9.82s;--sd:-3.58s;--bd:-3.59s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:233px;width:58px;height:58px;background-position:-466px -233px;--amp:1.568deg;--sway:15.20s;--blink:9.82s;--sd:-3.58s;--bd:-3.59s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:233px;width:59px;height:58px;background-position:-524px -233px;--amp:1.595deg;--sway:15.09s;--blink:9.75s;--sd:-3.61s;--bd:-3.63s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:233px;width:58px;height:58px;background-position:-583px -233px;--amp:1.649deg;--sway:14.86s;--blink:9.60s;--sd:-3.67s;--bd:-3.69s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:233px;width:58px;height:58px;background-position:-641px -233px;--amp:1.725deg;--sway:14.53s;--blink:9.40s;--sd:-3.76s;--bd:-3.78s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:291px;width:58px;height:58px;background-position:-58px -291px;--amp:1.916deg;--sway:13.70s;--blink:8.89s;--sd:-3.94s;--bd:-3.97s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:291px;width:58px;height:58px;background-position:-116px -291px;--amp:1.777deg;--sway:14.30s;--blink:9.26s;--sd:-3.81s;--bd:-3.84s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:291px;width:59px;height:58px;background-position:-174px -291px;--amp:1.650deg;--sway:14.85s;--blink:9.60s;--sd:-3.68s;--bd:-3.70s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:291px;width:58px;height:58px;background-position:-233px -291px;--amp:1.541deg;--sway:15.32s;--blink:9.89s;--sd:-3.54s;--bd:-3.56s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:291px;width:58px;height:58px;background-position:-291px -291px;--amp:1.455deg;--sway:15.69s;--blink:10.12s;--sd:-3.43s;--bd:-3.44s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:291px;width:59px;height:58px;background-position:-349px -291px;--amp:1.394deg;--sway:15.96s;--blink:10.28s;--sd:-3.34s;--bd:-3.34s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:291px;width:58px;height:58px;background-position:-408px -291px;--amp:1.363deg;--sway:16.10s;--blink:10.37s;--sd:-3.29s;--bd:-3.30s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:291px;width:58px;height:58px;background-position:-466px -291px;--amp:1.362deg;--sway:16.10s;--blink:10.37s;--sd:-3.29s;--bd:-3.30s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:291px;width:59px;height:58px;background-position:-524px -291px;--amp:1.393deg;--sway:15.96s;--blink:10.28s;--sd:-3.34s;--bd:-3.34s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:291px;width:58px;height:58px;background-position:-583px -291px;--amp:1.454deg;--sway:15.70s;--blink:10.12s;--sd:-3.42s;--bd:-3.43s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:291px;width:58px;height:58px;background-position:-641px -291px;--amp:1.540deg;--sway:15.33s;--blink:9.89s;--sd:-3.54s;--bd:-3.55s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:291px;width:59px;height:58px;background-position:-699px -291px;--amp:1.648deg;--sway:14.86s;--blink:9.61s;--sd:-3.67s;--bd:-3.69s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:349px;width:58px;height:59px;background-position:-0px -349px;--amp:1.937deg;--sway:13.61s;--blink:8.84s;--sd:-3.95s;--bd:-3.99s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:349px;width:58px;height:59px;background-position:-58px -349px;--amp:1.775deg;--sway:14.31s;--blink:9.27s;--sd:-3.81s;--bd:-3.84s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:349px;width:58px;height:59px;background-position:-116px -349px;--amp:1.623deg;--sway:14.97s;--blink:9.67s;--sd:-3.64s;--bd:-3.66s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:349px;width:59px;height:59px;background-position:-174px -349px;--amp:1.483deg;--sway:15.57s;--blink:10.04s;--sd:-3.46s;--bd:-3.48s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:349px;width:58px;height:59px;background-position:-233px -349px;--amp:1.361deg;--sway:16.10s;--blink:10.37s;--sd:-3.29s;--bd:-3.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:349px;width:58px;height:59px;background-position:-291px -349px;--amp:1.263deg;--sway:16.53s;--blink:10.63s;--sd:-3.13s;--bd:-3.13s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:349px;width:59px;height:59px;background-position:-349px -349px;--amp:1.192deg;--sway:16.83s;--blink:10.82s;--sd:-3.01s;--bd:-3.01s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:349px;width:58px;height:59px;background-position:-408px -349px;--amp:1.155deg;--sway:16.99s;--blink:10.92s;--sd:-2.94s;--bd:-2.94s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:349px;width:58px;height:59px;background-position:-466px -349px;--amp:1.155deg;--sway:17.00s;--blink:10.92s;--sd:-2.94s;--bd:-2.94s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:349px;width:59px;height:59px;background-position:-524px -349px;--amp:1.191deg;--sway:16.84s;--blink:10.82s;--sd:-3.01s;--bd:-3.01s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:349px;width:58px;height:59px;background-position:-583px -349px;--amp:1.262deg;--sway:16.53s;--blink:10.64s;--sd:-3.13s;--bd:-3.13s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:349px;width:58px;height:59px;background-position:-641px -349px;--amp:1.359deg;--sway:16.11s;--blink:10.37s;--sd:-3.28s;--bd:-3.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:349px;width:59px;height:59px;background-position:-699px -349px;--amp:1.481deg;--sway:15.58s;--blink:10.05s;--sd:-3.46s;--bd:-3.47s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:349px;width:58px;height:59px;background-position:-758px -349px;--amp:1.620deg;--sway:14.98s;--blink:9.68s;--sd:-3.64s;--bd:-3.66s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:408px;width:58px;height:58px;background-position:-0px -408px;--amp:1.821deg;--sway:14.11s;--blink:9.15s;--sd:-3.85s;--bd:-3.88s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:408px;width:58px;height:58px;background-position:-58px -408px;--amp:1.647deg;--sway:14.86s;--blink:9.61s;--sd:-3.67s;--bd:-3.69s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:408px;width:58px;height:58px;background-position:-116px -408px;--amp:1.483deg;--sway:15.58s;--blink:10.05s;--sd:-3.46s;--bd:-3.48s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:408px;width:59px;height:58px;background-position:-174px -408px;--amp:1.328deg;--sway:16.24s;--blink:10.46s;--sd:-3.24s;--bd:-3.24s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:408px;width:58px;height:58px;background-position:-233px -408px;--amp:1.191deg;--sway:16.84s;--blink:10.83s;--sd:-3.01s;--bd:-3.01s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:408px;width:58px;height:58px;background-position:-291px -408px;--amp:1.077deg;--sway:17.33s;--blink:11.13s;--sd:-2.80s;--bd:-2.80s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:408px;width:59px;height:58px;background-position:-349px -408px;--amp:0.993deg;--sway:17.70s;--blink:11.35s;--sd:-2.64s;--bd:-2.63s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:408px;width:58px;height:58px;background-position:-408px -408px;--amp:0.948deg;--sway:17.89s;--blink:11.47s;--sd:-2.54s;--bd:-2.54s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:408px;width:58px;height:58px;background-position:-466px -408px;--amp:0.947deg;--sway:17.89s;--blink:11.47s;--sd:-2.54s;--bd:-2.54s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:408px;width:59px;height:58px;background-position:-524px -408px;--amp:0.992deg;--sway:17.70s;--blink:11.36s;--sd:-2.63s;--bd:-2.63s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:408px;width:58px;height:58px;background-position:-583px -408px;--amp:1.075deg;--sway:17.34s;--blink:11.13s;--sd:-2.80s;--bd:-2.79s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:408px;width:58px;height:58px;background-position:-641px -408px;--amp:1.188deg;--sway:16.85s;--blink:10.83s;--sd:-3.00s;--bd:-3.00s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:408px;width:59px;height:58px;background-position:-699px -408px;--amp:1.326deg;--sway:16.26s;--blink:10.46s;--sd:-3.23s;--bd:-3.24s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:408px;width:58px;height:58px;background-position:-758px -408px;--amp:1.480deg;--sway:15.59s;--blink:10.05s;--sd:-3.46s;--bd:-3.47s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:408px;width:58px;height:58px;background-position:-816px -408px;--amp:1.644deg;--sway:14.87s;--blink:9.62s;--sd:-3.67s;--bd:-3.69s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:466px;width:58px;height:58px;background-position:-0px -466px;--amp:1.723deg;--sway:14.53s;--blink:9.41s;--sd:-3.76s;--bd:-3.78s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:466px;width:58px;height:58px;background-position:-58px -466px;--amp:1.539deg;--sway:15.33s;--blink:9.90s;--sd:-3.54s;--bd:-3.55s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:466px;width:58px;height:58px;background-position:-116px -466px;--amp:1.361deg;--sway:16.10s;--blink:10.37s;--sd:-3.29s;--bd:-3.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:466px;width:59px;height:58px;background-position:-174px -466px;--amp:1.191deg;--sway:16.84s;--blink:10.82s;--sd:-3.01s;--bd:-3.01s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:466px;width:58px;height:58px;background-position:-233px -466px;--amp:1.035deg;--sway:17.52s;--blink:11.24s;--sd:-2.72s;--bd:-2.71s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:466px;width:58px;height:58px;background-position:-291px -466px;--amp:0.902deg;--sway:18.09s;--blink:11.60s;--sd:-2.45s;--bd:-2.44s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:466px;width:59px;height:58px;background-position:-349px -466px;--amp:0.799deg;--sway:18.54s;--blink:11.87s;--sd:-2.22s;--bd:-2.21s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:466px;width:58px;height:58px;background-position:-408px -466px;--amp:0.743deg;--sway:18.78s;--blink:12.02s;--sd:-2.09s;--bd:-2.08s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:466px;width:58px;height:58px;background-position:-466px -466px;--amp:0.742deg;--sway:18.78s;--blink:12.02s;--sd:-2.09s;--bd:-2.08s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:466px;width:59px;height:58px;background-position:-524px -466px;--amp:0.798deg;--sway:18.54s;--blink:11.87s;--sd:-2.22s;--bd:-2.21s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:466px;width:59px;height:58px;background-position:-699px -466px;--amp:1.188deg;--sway:16.85s;--blink:10.83s;--sd:-3.00s;--bd:-3.00s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:466px;width:58px;height:58px;background-position:-758px -466px;--amp:1.358deg;--sway:16.12s;--blink:10.38s;--sd:-3.28s;--bd:-3.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:466px;width:58px;height:58px;background-position:-816px -466px;--amp:1.535deg;--sway:15.35s;--blink:9.91s;--sd:-3.53s;--bd:-3.55s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:524px;width:58px;height:59px;background-position:-0px -524px;--amp:1.645deg;--sway:14.87s;--blink:9.61s;--sd:-3.67s;--bd:-3.69s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:524px;width:58px;height:59px;background-position:-58px -524px;--amp:1.451deg;--sway:15.71s;--blink:10.13s;--sd:-3.42s;--bd:-3.43s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:524px;width:58px;height:59px;background-position:-116px -524px;--amp:1.260deg;--sway:16.54s;--blink:10.64s;--sd:-3.13s;--bd:-3.13s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:524px;width:59px;height:59px;background-position:-174px -524px;--amp:1.075deg;--sway:17.34s;--blink:11.13s;--sd:-2.80s;--bd:-2.79s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:524px;width:58px;height:59px;background-position:-233px -524px;--amp:0.899deg;--sway:18.10s;--blink:11.60s;--sd:-2.44s;--bd:-2.43s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:524px;width:59px;height:59px;background-position:-349px -524px;--amp:0.613deg;--sway:19.34s;--blink:12.36s;--sd:-1.78s;--bd:-1.77s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:524px;width:58px;height:59px;background-position:-408px -524px;--amp:0.537deg;--sway:19.67s;--blink:12.57s;--sd:-1.59s;--bd:-1.58s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:524px;width:58px;height:59px;background-position:-466px -524px;--amp:0.537deg;--sway:19.67s;--blink:12.57s;--sd:-1.58s;--bd:-1.57s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:524px;width:59px;height:59px;background-position:-524px -524px;--amp:0.611deg;--sway:19.35s;--blink:12.37s;--sd:-1.77s;--bd:-1.76s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:524px;width:58px;height:59px;background-position:-583px -524px;--amp:0.739deg;--sway:18.80s;--blink:12.03s;--sd:-2.08s;--bd:-2.07s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:524px;width:58px;height:59px;background-position:-641px -524px;--amp:0.896deg;--sway:18.12s;--blink:11.61s;--sd:-2.44s;--bd:-2.43s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:524px;width:59px;height:59px;background-position:-699px -524px;--amp:1.072deg;--sway:17.36s;--blink:11.14s;--sd:-2.79s;--bd:-2.79s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:524px;width:58px;height:59px;background-position:-758px -524px;--amp:1.257deg;--sway:16.55s;--blink:10.65s;--sd:-3.12s;--bd:-3.12s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:524px;width:58px;height:59px;background-position:-816px -524px;--amp:1.447deg;--sway:15.73s;--blink:10.14s;--sd:-3.41s;--bd:-3.42s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:874px;top:524px;width:59px;height:59px;background-position:-874px -524px;--amp:1.643deg;--sway:14.88s;--blink:9.62s;--sd:-3.67s;--bd:-3.69s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:583px;width:58px;height:58px;background-position:-0px -583px;--amp:1.590deg;--sway:15.11s;--blink:9.76s;--sd:-3.60s;--bd:-3.62s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:583px;width:58px;height:58px;background-position:-58px -583px;--amp:1.388deg;--sway:15.98s;--blink:10.30s;--sd:-3.33s;--bd:-3.34s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:583px;width:58px;height:58px;background-position:-116px -583px;--amp:1.188deg;--sway:16.85s;--blink:10.83s;--sd:-3.00s;--bd:-3.00s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:583px;width:59px;height:58px;background-position:-174px -583px;--amp:0.989deg;--sway:17.71s;--blink:11.36s;--sd:-2.63s;--bd:-2.62s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:583px;width:58px;height:58px;background-position:-233px -583px;--amp:0.795deg;--sway:18.56s;--blink:11.88s;--sd:-2.21s;--bd:-2.20s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:583px;width:58px;height:58px;background-position:-291px -583px;--amp:0.611deg;--sway:19.35s;--blink:12.37s;--sd:-1.77s;--bd:-1.76s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:583px;width:59px;height:58px;background-position:-349px -583px;--amp:0.447deg;--sway:20.06s;--blink:12.81s;--sd:-1.35s;--bd:-1.34s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:583px;width:58px;height:58px;background-position:-408px -583px;--amp:0.336deg;--sway:20.55s;--blink:13.11s;--sd:-1.03s;--bd:-1.03s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:583px;width:58px;height:58px;background-position:-466px -583px;--amp:0.334deg;--sway:20.55s;--blink:13.11s;--sd:-1.03s;--bd:-1.02s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:583px;width:59px;height:58px;background-position:-524px -583px;--amp:0.444deg;--sway:20.07s;--blink:12.81s;--sd:-1.34s;--bd:-1.33s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:583px;width:58px;height:58px;background-position:-583px -583px;--amp:0.608deg;--sway:19.36s;--blink:12.38s;--sd:-1.77s;--bd:-1.76s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:583px;width:58px;height:58px;background-position:-641px -583px;--amp:0.792deg;--sway:18.57s;--blink:11.89s;--sd:-2.21s;--bd:-2.20s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:583px;width:59px;height:58px;background-position:-699px -583px;--amp:0.986deg;--sway:17.73s;--blink:11.37s;--sd:-2.62s;--bd:-2.62s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:583px;width:58px;height:58px;background-position:-758px -583px;--amp:1.185deg;--sway:16.87s;--blink:10.84s;--sd:-3.00s;--bd:-3.00s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:583px;width:58px;height:58px;background-position:-816px -583px;--amp:1.385deg;--sway:16.00s;--blink:10.31s;--sd:-3.32s;--bd:-3.33s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:641px;width:58px;height:58px;background-position:-0px -641px;--amp:1.562deg;--sway:15.23s;--blink:9.83s;--sd:-3.57s;--bd:-3.58s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:641px;width:58px;height:58px;background-position:-58px -641px;--amp:1.356deg;--sway:16.12s;--blink:10.38s;--sd:-3.28s;--bd:-3.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:641px;width:58px;height:58px;background-position:-116px -641px;--amp:1.150deg;--sway:17.02s;--blink:10.93s;--sd:-2.94s;--bd:-2.93s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:641px;width:58px;height:58px;background-position:-233px -641px;--amp:0.737deg;--sway:18.81s;--blink:12.04s;--sd:-2.08s;--bd:-2.07s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:641px;width:58px;height:58px;background-position:-291px -641px;--amp:0.534deg;--sway:19.69s;--blink:12.58s;--sd:-1.58s;--bd:-1.57s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:641px;width:59px;height:58px;background-position:-349px -641px;--amp:0.333deg;--sway:20.56s;--blink:13.11s;--sd:-1.03s;--bd:-1.02s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:641px;width:58px;height:58px;background-position:-408px -641px;--amp:0.154deg;--sway:21.33s;--blink:13.59s;--sd:-0.49s;--bd:-0.49s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:641px;width:58px;height:58px;background-position:-466px -641px;--amp:0.151deg;--sway:21.34s;--blink:13.60s;--sd:-0.48s;--bd:-0.48s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:641px;width:59px;height:58px;background-position:-524px -641px;--amp:0.329deg;--sway:20.57s;--blink:13.12s;--sd:-1.02s;--bd:-1.01s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:641px;width:58px;height:58px;background-position:-583px -641px;--amp:0.530deg;--sway:19.70s;--blink:12.59s;--sd:-1.57s;--bd:-1.56s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:641px;width:58px;height:58px;background-position:-641px -641px;--amp:0.733deg;--sway:18.82s;--blink:12.04s;--sd:-2.07s;--bd:-2.06s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:641px;width:59px;height:58px;background-position:-699px -641px;--amp:0.940deg;--sway:17.93s;--blink:11.49s;--sd:-2.53s;--bd:-2.52s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:641px;width:58px;height:58px;background-position:-758px -641px;--amp:1.147deg;--sway:17.03s;--blink:10.94s;--sd:-2.93s;--bd:-2.93s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:641px;width:58px;height:58px;background-position:-816px -641px;--amp:1.353deg;--sway:16.14s;--blink:10.39s;--sd:-3.27s;--bd:-3.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:699px;width:58px;height:59px;background-position:-0px -699px;--amp:1.561deg;--sway:15.24s;--blink:9.84s;--sd:-3.57s;--bd:-3.58s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:699px;width:58px;height:59px;background-position:-58px -699px;--amp:1.355deg;--sway:16.13s;--blink:10.39s;--sd:-3.28s;--bd:-3.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:699px;width:58px;height:59px;background-position:-116px -699px;--amp:1.149deg;--sway:17.02s;--blink:10.94s;--sd:-2.93s;--bd:-2.93s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:699px;width:59px;height:59px;background-position:-174px -699px;--amp:0.941deg;--sway:17.92s;--blink:11.49s;--sd:-2.53s;--bd:-2.52s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:699px;width:58px;height:59px;background-position:-233px -699px;--amp:0.735deg;--sway:18.82s;--blink:12.04s;--sd:-2.07s;--bd:-2.06s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:699px;width:58px;height:59px;background-position:-291px -699px;--amp:0.530deg;--sway:19.70s;--blink:12.59s;--sd:-1.57s;--bd:-1.56s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:699px;width:59px;height:59px;background-position:-349px -699px;--amp:0.328deg;--sway:20.58s;--blink:13.13s;--sd:-1.01s;--bd:-1.00s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:699px;width:58px;height:59px;background-position:-408px -699px;--amp:0.142deg;--sway:21.38s;--blink:13.62s;--sd:-0.46s;--bd:-0.45s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:699px;width:58px;height:59px;background-position:-466px -699px;--amp:0.140deg;--sway:21.39s;--blink:13.63s;--sd:-0.45s;--bd:-0.44s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:699px;width:59px;height:59px;background-position:-524px -699px;--amp:0.324deg;--sway:20.59s;--blink:13.13s;--sd:-1.00s;--bd:-0.99s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:699px;width:58px;height:59px;background-position:-583px -699px;--amp:0.527deg;--sway:19.72s;--blink:12.59s;--sd:-1.56s;--bd:-1.55s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:699px;width:58px;height:59px;background-position:-641px -699px;--amp:0.731deg;--sway:18.83s;--blink:12.05s;--sd:-2.07s;--bd:-2.06s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:699px;width:59px;height:59px;background-position:-699px -699px;--amp:0.938deg;--sway:17.94s;--blink:11.50s;--sd:-2.52s;--bd:-2.52s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:699px;width:58px;height:59px;background-position:-758px -699px;--amp:1.145deg;--sway:17.04s;--blink:10.95s;--sd:-2.93s;--bd:-2.93s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:699px;width:58px;height:59px;background-position:-816px -699px;--amp:1.351deg;--sway:16.14s;--blink:10.40s;--sd:-3.27s;--bd:-3.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:758px;width:58px;height:58px;background-position:-0px -758px;--amp:1.587deg;--sway:15.12s;--blink:9.77s;--sd:-3.60s;--bd:-3.62s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:758px;width:58px;height:58px;background-position:-58px -758px;--amp:1.385deg;--sway:16.00s;--blink:10.31s;--sd:-3.32s;--bd:-3.33s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:758px;width:58px;height:58px;background-position:-116px -758px;--amp:1.185deg;--sway:16.87s;--blink:10.84s;--sd:-3.00s;--bd:-3.00s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:758px;width:59px;height:58px;background-position:-174px -758px;--amp:0.985deg;--sway:17.73s;--blink:11.37s;--sd:-2.62s;--bd:-2.61s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:758px;width:58px;height:58px;background-position:-233px -758px;--amp:0.789deg;--sway:18.58s;--blink:11.90s;--sd:-2.20s;--bd:-2.19s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:758px;width:58px;height:58px;background-position:-291px -758px;--amp:0.604deg;--sway:19.38s;--blink:12.39s;--sd:-1.76s;--bd:-1.75s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:758px;width:59px;height:58px;background-position:-349px -758px;--amp:0.437deg;--sway:20.11s;--blink:12.83s;--sd:-1.32s;--bd:-1.31s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:758px;width:58px;height:58px;background-position:-408px -758px;--amp:0.322deg;--sway:20.60s;--blink:13.14s;--sd:-1.00s;--bd:-0.99s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:758px;width:58px;height:58px;background-position:-466px -758px;--amp:0.321deg;--sway:20.61s;--blink:13.14s;--sd:-0.99s;--bd:-0.98s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:758px;width:59px;height:58px;background-position:-524px -758px;--amp:0.434deg;--sway:20.12s;--blink:12.84s;--sd:-1.31s;--bd:-1.30s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:758px;width:58px;height:58px;background-position:-583px -758px;--amp:0.601deg;--sway:19.40s;--blink:12.40s;--sd:-1.75s;--bd:-1.74s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:758px;width:58px;height:58px;background-position:-641px -758px;--amp:0.786deg;--sway:18.59s;--blink:11.90s;--sd:-2.19s;--bd:-2.18s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:758px;width:59px;height:58px;background-position:-699px -758px;--amp:0.981deg;--sway:17.75s;--blink:11.38s;--sd:-2.61s;--bd:-2.61s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:758px;width:58px;height:58px;background-position:-758px -758px;--amp:1.181deg;--sway:16.88s;--blink:10.85s;--sd:-2.99s;--bd:-2.99s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:816px;width:58px;height:58px;background-position:-58px -816px;--amp:1.445deg;--sway:15.74s;--blink:10.15s;--sd:-3.41s;--bd:-3.42s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:816px;width:58px;height:58px;background-position:-116px -816px;--amp:1.254deg;--sway:16.57s;--blink:10.66s;--sd:-3.12s;--bd:-3.12s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:816px;width:59px;height:58px;background-position:-174px -816px;--amp:1.067deg;--sway:17.38s;--blink:11.15s;--sd:-2.78s;--bd:-2.78s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:816px;width:58px;height:58px;background-position:-233px -816px;--amp:0.890deg;--sway:18.14s;--blink:11.63s;--sd:-2.42s;--bd:-2.41s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:816px;width:58px;height:58px;background-position:-291px -816px;--amp:0.730deg;--sway:18.84s;--blink:12.05s;--sd:-2.06s;--bd:-2.05s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:816px;width:59px;height:58px;background-position:-349px -816px;--amp:0.599deg;--sway:19.40s;--blink:12.40s;--sd:-1.74s;--bd:-1.73s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:816px;width:58px;height:58px;background-position:-408px -816px;--amp:0.522deg;--sway:19.74s;--blink:12.61s;--sd:-1.54s;--bd:-1.53s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:816px;width:58px;height:58px;background-position:-466px -816px;--amp:0.521deg;--sway:19.74s;--blink:12.61s;--sd:-1.54s;--bd:-1.53s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:816px;width:59px;height:58px;background-position:-524px -816px;--amp:0.598deg;--sway:19.41s;--blink:12.41s;--sd:-1.74s;--bd:-1.73s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:816px;width:58px;height:58px;background-position:-583px -816px;--amp:0.728deg;--sway:18.85s;--blink:12.06s;--sd:-2.06s;--bd:-2.05s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:816px;width:58px;height:58px;background-position:-641px -816px;--amp:0.887deg;--sway:18.16s;--blink:11.64s;--sd:-2.42s;--bd:-2.41s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:816px;width:59px;height:58px;background-position:-699px -816px;--amp:1.064deg;--sway:17.39s;--blink:11.16s;--sd:-2.77s;--bd:-2.77s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:874px;width:58px;height:59px;background-position:-116px -874px;--amp:1.352deg;--sway:16.14s;--blink:10.39s;--sd:-3.27s;--bd:-3.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:874px;width:59px;height:59px;background-position:-174px -874px;--amp:1.181deg;--sway:16.88s;--blink:10.85s;--sd:-2.99s;--bd:-2.99s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:874px;width:58px;height:59px;background-position:-233px -874px;--amp:1.024deg;--sway:17.56s;--blink:11.27s;--sd:-2.70s;--bd:-2.69s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:874px;width:59px;height:59px;background-position:-349px -874px;--amp:0.785deg;--sway:18.60s;--blink:11.91s;--sd:-2.19s;--bd:-2.18s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:874px;width:58px;height:59px;background-position:-408px -874px;--amp:0.727deg;--sway:18.85s;--blink:12.06s;--sd:-2.06s;--bd:-2.05s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:874px;width:58px;height:59px;background-position:-466px -874px;--amp:0.726deg;--sway:18.85s;--blink:12.06s;--sd:-2.05s;--bd:-2.04s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:874px;width:59px;height:59px;background-position:-524px -874px;--amp:0.783deg;--sway:18.61s;--blink:11.91s;--sd:-2.19s;--bd:-2.18s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:874px;width:58px;height:59px;background-position:-583px -874px;--amp:0.887deg;--sway:18.16s;--blink:11.64s;--sd:-2.41s;--bd:-2.41s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:874px;width:58px;height:59px;background-position:-641px -874px;--amp:1.021deg;--sway:17.58s;--blink:11.28s;--sd:-2.69s;--bd:-2.69s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:933px;width:59px;height:58px;background-position:-174px -933px;--amp:1.318deg;--sway:16.29s;--blink:10.48s;--sd:-3.22s;--bd:-3.22s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:933px;width:58px;height:58px;background-position:-233px -933px;--amp:1.179deg;--sway:16.89s;--blink:10.86s;--sd:-2.99s;--bd:-2.99s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:933px;width:59px;height:58px;background-position:-349px -933px;--amp:0.979deg;--sway:17.76s;--blink:11.39s;--sd:-2.61s;--bd:-2.60s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:933px;width:58px;height:58px;background-position:-408px -933px;--amp:0.934deg;--sway:17.95s;--blink:11.51s;--sd:-2.51s;--bd:-2.51s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:933px;width:58px;height:58px;background-position:-466px -933px;--amp:0.933deg;--sway:17.96s;--blink:11.51s;--sd:-2.51s;--bd:-2.51s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:933px;width:59px;height:58px;background-position:-524px -933px;--amp:0.978deg;--sway:17.76s;--blink:11.39s;--sd:-2.61s;--bd:-2.60s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:991px;width:58px;height:58px;background-position:-408px -991px;--amp:1.139deg;--sway:17.06s;--blink:10.96s;--sd:-2.92s;--bd:-2.91s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:991px;width:58px;height:58px;background-position:-466px -991px;--amp:1.139deg;--sway:17.07s;--blink:10.96s;--sd:-2.91s;--bd:-2.91s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:1107px;width:58px;height:59px;background-position:-0px -1107px;--amp:2.197deg;--sway:12.48s;--blink:8.14s;--sd:-4.11s;--bd:-4.17s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:1107px;width:58px;height:59px;background-position:-58px -1107px;--amp:2.056deg;--sway:13.09s;--blink:8.52s;--sd:-4.04s;--bd:-4.09s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:1107px;width:58px;height:59px;background-position:-116px -1107px;--amp:1.926deg;--sway:13.65s;--blink:8.86s;--sd:-3.94s;--bd:-3.98s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:1107px;width:59px;height:59px;background-position:-174px -1107px;--amp:1.810deg;--sway:14.16s;--blink:9.17s;--sd:-3.84s;--bd:-3.87s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:1107px;width:58px;height:59px;background-position:-233px -1107px;--amp:1.712deg;--sway:14.58s;--blink:9.44s;--sd:-3.74s;--bd:-3.77s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:1107px;width:58px;height:59px;background-position:-291px -1107px;--amp:1.635deg;--sway:14.92s;--blink:9.64s;--sd:-3.66s;--bd:-3.68s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:1107px;width:59px;height:59px;background-position:-349px -1107px;--amp:1.580deg;--sway:15.15s;--blink:9.79s;--sd:-3.59s;--bd:-3.61s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:1107px;width:59px;height:59px;background-position:-524px -1107px;--amp:1.580deg;--sway:15.15s;--blink:9.79s;--sd:-3.59s;--bd:-3.61s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:1107px;width:58px;height:59px;background-position:-583px -1107px;--amp:1.633deg;--sway:14.92s;--blink:9.64s;--sd:-3.66s;--bd:-3.68s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:1107px;width:58px;height:59px;background-position:-641px -1107px;--amp:1.710deg;--sway:14.59s;--blink:9.44s;--sd:-3.74s;--bd:-3.77s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:1107px;width:59px;height:59px;background-position:-699px -1107px;--amp:1.808deg;--sway:14.16s;--blink:9.18s;--sd:-3.84s;--bd:-3.87s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:1107px;width:58px;height:59px;background-position:-758px -1107px;--amp:1.924deg;--sway:13.66s;--blink:8.87s;--sd:-3.94s;--bd:-3.98s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:1107px;width:58px;height:59px;background-position:-816px -1107px;--amp:2.053deg;--sway:13.10s;--blink:8.52s;--sd:-4.04s;--bd:-4.08s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:1166px;width:58px;height:58px;background-position:-0px -1166px;--amp:2.349deg;--sway:11.82s;--blink:7.74s;--sd:-4.17s;--bd:-4.24s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:1166px;width:58px;height:58px;background-position:-58px -1166px;--amp:2.217deg;--sway:12.39s;--blink:8.09s;--sd:-4.12s;--bd:-4.18s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:1166px;width:58px;height:58px;background-position:-116px -1166px;--amp:2.097deg;--sway:12.91s;--blink:8.41s;--sd:-4.06s;--bd:-4.11s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:1166px;width:59px;height:58px;background-position:-174px -1166px;--amp:1.991deg;--sway:13.37s;--blink:8.69s;--sd:-3.99s;--bd:-4.04s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:1166px;width:58px;height:58px;background-position:-233px -1166px;--amp:1.902deg;--sway:13.76s;--blink:8.93s;--sd:-3.93s;--bd:-3.96s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:1166px;width:58px;height:58px;background-position:-291px -1166px;--amp:1.833deg;--sway:14.06s;--blink:9.11s;--sd:-3.87s;--bd:-3.90s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:1166px;width:59px;height:58px;background-position:-349px -1166px;--amp:1.785deg;--sway:14.26s;--blink:9.24s;--sd:-3.82s;--bd:-3.85s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:1166px;width:59px;height:58px;background-position:-524px -1166px;--amp:1.784deg;--sway:14.27s;--blink:9.24s;--sd:-3.82s;--bd:-3.85s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:1166px;width:58px;height:58px;background-position:-583px -1166px;--amp:1.832deg;--sway:14.06s;--blink:9.11s;--sd:-3.86s;--bd:-3.90s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:1166px;width:58px;height:58px;background-position:-641px -1166px;--amp:1.901deg;--sway:13.76s;--blink:8.93s;--sd:-3.92s;--bd:-3.96s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:1166px;width:59px;height:58px;background-position:-699px -1166px;--amp:1.990deg;--sway:13.38s;--blink:8.69s;--sd:-3.99s;--bd:-4.04s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:1166px;width:58px;height:58px;background-position:-758px -1166px;--amp:2.095deg;--sway:12.92s;--blink:8.41s;--sd:-4.06s;--bd:-4.11s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:1166px;width:58px;height:58px;background-position:-816px -1166px;--amp:2.215deg;--sway:12.40s;--blink:8.09s;--sd:-4.12s;--bd:-4.18s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:1224px;width:58px;height:58px;background-position:-0px -1224px;--amp:2.507deg;--sway:11.14s;--blink:7.32s;--sd:-4.19s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:1224px;width:58px;height:58px;background-position:-58px -1224px;--amp:2.384deg;--sway:11.67s;--blink:7.64s;--sd:-4.17s;--bd:-4.25s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:1224px;width:58px;height:58px;background-position:-116px -1224px;--amp:2.273deg;--sway:12.15s;--blink:7.94s;--sd:-4.14s;--bd:-4.21s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:1224px;width:59px;height:58px;background-position:-174px -1224px;--amp:2.176deg;--sway:12.57s;--blink:8.20s;--sd:-4.10s;--bd:-4.16s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:1224px;width:58px;height:58px;background-position:-233px -1224px;--amp:2.095deg;--sway:12.92s;--blink:8.41s;--sd:-4.06s;--bd:-4.11s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:1224px;width:58px;height:58px;background-position:-291px -1224px;--amp:2.032deg;--sway:13.19s;--blink:8.58s;--sd:-4.02s;--bd:-4.07s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:1224px;width:59px;height:58px;background-position:-349px -1224px;--amp:1.989deg;--sway:13.38s;--blink:8.70s;--sd:-3.99s;--bd:-4.04s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:1224px;width:59px;height:58px;background-position:-524px -1224px;--amp:1.988deg;--sway:13.38s;--blink:8.70s;--sd:-3.99s;--bd:-4.04s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:1224px;width:58px;height:58px;background-position:-583px -1224px;--amp:2.031deg;--sway:13.20s;--blink:8.58s;--sd:-4.02s;--bd:-4.07s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:1224px;width:59px;height:58px;background-position:-699px -1224px;--amp:2.174deg;--sway:12.58s;--blink:8.20s;--sd:-4.10s;--bd:-4.16s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:1224px;width:58px;height:58px;background-position:-758px -1224px;--amp:2.271deg;--sway:12.16s;--blink:7.94s;--sd:-4.14s;--bd:-4.21s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:1224px;width:58px;height:58px;background-position:-816px -1224px;--amp:2.382deg;--sway:11.68s;--blink:7.65s;--sd:-4.17s;--bd:-4.25s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:1282px;width:58px;height:59px;background-position:-0px -1282px;--amp:2.673deg;--sway:10.42s;--blink:6.87s;--sd:-4.18s;--bd:-4.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:1282px;width:58px;height:59px;background-position:-58px -1282px;--amp:2.558deg;--sway:10.91s;--blink:7.18s;--sd:-4.19s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:1282px;width:58px;height:59px;background-position:-116px -1282px;--amp:2.455deg;--sway:11.36s;--blink:7.45s;--sd:-4.18s;--bd:-4.27s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:1282px;width:59px;height:59px;background-position:-174px -1282px;--amp:2.366deg;--sway:11.75s;--blink:7.69s;--sd:-4.17s;--bd:-4.25s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:1282px;width:58px;height:59px;background-position:-233px -1282px;--amp:2.291deg;--sway:12.07s;--blink:7.89s;--sd:-4.15s;--bd:-4.22s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:1282px;width:58px;height:59px;background-position:-291px -1282px;--amp:2.234deg;--sway:12.32s;--blink:8.04s;--sd:-4.13s;--bd:-4.19s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:1282px;width:59px;height:59px;background-position:-349px -1282px;--amp:2.195deg;--sway:12.49s;--blink:8.15s;--sd:-4.11s;--bd:-4.17s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:1282px;width:58px;height:59px;background-position:-408px -1282px;--amp:2.175deg;--sway:12.58s;--blink:8.20s;--sd:-4.10s;--bd:-4.16s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:1282px;width:58px;height:59px;background-position:-466px -1282px;--amp:2.175deg;--sway:12.58s;--blink:8.20s;--sd:-4.10s;--bd:-4.16s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:1282px;width:59px;height:59px;background-position:-524px -1282px;--amp:2.194deg;--sway:12.49s;--blink:8.15s;--sd:-4.11s;--bd:-4.17s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:1282px;width:58px;height:59px;background-position:-583px -1282px;--amp:2.233deg;--sway:12.32s;--blink:8.04s;--sd:-4.13s;--bd:-4.19s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:1282px;width:58px;height:59px;background-position:-641px -1282px;--amp:2.290deg;--sway:12.08s;--blink:7.89s;--sd:-4.15s;--bd:-4.22s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:1282px;width:59px;height:59px;background-position:-699px -1282px;--amp:2.364deg;--sway:11.76s;--blink:7.70s;--sd:-4.17s;--bd:-4.25s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:1282px;width:58px;height:59px;background-position:-758px -1282px;--amp:2.454deg;--sway:11.37s;--blink:7.46s;--sd:-4.18s;--bd:-4.27s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:1282px;width:58px;height:59px;background-position:-816px -1282px;--amp:2.556deg;--sway:10.92s;--blink:7.18s;--sd:-4.19s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:0px;top:1341px;width:58px;height:58px;background-position:-0px -1341px;--amp:2.845deg;--sway:9.67s;--blink:6.41s;--sd:-4.13s;--bd:-4.26s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:1341px;width:58px;height:58px;background-position:-58px -1341px;--amp:2.737deg;--sway:10.14s;--blink:6.70s;--sd:-4.16s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:1341px;width:58px;height:58px;background-position:-116px -1341px;--amp:2.642deg;--sway:10.55s;--blink:6.96s;--sd:-4.18s;--bd:-4.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:174px;top:1341px;width:59px;height:58px;background-position:-174px -1341px;--amp:2.558deg;--sway:10.91s;--blink:7.18s;--sd:-4.19s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:233px;top:1341px;width:58px;height:58px;background-position:-233px -1341px;--amp:2.489deg;--sway:11.21s;--blink:7.36s;--sd:-4.19s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:291px;top:1341px;width:58px;height:58px;background-position:-291px -1341px;--amp:2.437deg;--sway:11.44s;--blink:7.50s;--sd:-4.18s;--bd:-4.27s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:349px;top:1341px;width:59px;height:58px;background-position:-349px -1341px;--amp:2.401deg;--sway:11.60s;--blink:7.60s;--sd:-4.18s;--bd:-4.26s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:408px;top:1341px;width:58px;height:58px;background-position:-408px -1341px;--amp:2.383deg;--sway:11.67s;--blink:7.65s;--sd:-4.17s;--bd:-4.25s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:466px;top:1341px;width:58px;height:58px;background-position:-466px -1341px;--amp:2.383deg;--sway:11.67s;--blink:7.65s;--sd:-4.17s;--bd:-4.25s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:524px;top:1341px;width:59px;height:58px;background-position:-524px -1341px;--amp:2.401deg;--sway:11.60s;--blink:7.60s;--sd:-4.18s;--bd:-4.26s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:583px;top:1341px;width:58px;height:58px;background-position:-583px -1341px;--amp:2.436deg;--sway:11.44s;--blink:7.50s;--sd:-4.18s;--bd:-4.27s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:1341px;width:58px;height:58px;background-position:-641px -1341px;--amp:2.488deg;--sway:11.22s;--blink:7.36s;--sd:-4.19s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:1341px;width:59px;height:58px;background-position:-699px -1341px;--amp:2.557deg;--sway:10.92s;--blink:7.18s;--sd:-4.19s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:758px;top:1341px;width:58px;height:58px;background-position:-758px -1341px;--amp:2.640deg;--sway:10.56s;--blink:6.96s;--sd:-4.18s;--bd:-4.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:816px;top:1341px;width:58px;height:58px;background-position:-816px -1341px;--amp:2.736deg;--sway:10.15s;--blink:6.70s;--sd:-4.16s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:58px;top:1399px;width:58px;height:4px;background-position:-58px -1399px;--amp:2.834deg;--sway:9.72s;--blink:6.44s;--sd:-4.13s;--bd:-4.26s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:116px;top:1399px;width:58px;height:4px;background-position:-116px -1399px;--amp:2.741deg;--sway:10.12s;--blink:6.69s;--sd:-4.16s;--bd:-4.28s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:641px;top:1399px;width:58px;height:4px;background-position:-641px -1399px;--amp:2.594deg;--sway:10.76s;--blink:7.08s;--sd:-4.19s;--bd:-4.29s;" aria-hidden="true"><div class="face"></div></div>
+      <div class="tile" style="left:699px;top:1399px;width:59px;height:4px;background-position:-699px -1399px;--amp:2.660deg;--sway:10.47s;--blink:6.91s;--sd:-4.18s;--bd:-4.29s;" aria-hidden="true"><div class="face"></div></div>
+    </div>
+  </div>
+</body>
+</html>
