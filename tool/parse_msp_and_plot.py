@@ -243,7 +243,9 @@ def plot_msp_spectrum(
 
     title_parts = []
     if rec.get("name"):
-        title_parts.append(f"Name: {rec['name']}")
+        title_parts.append(f"Name: {rec['name']}\n")
+    if rec.get("smiles"):
+        title_parts.append(f"SMILES: {rec['smiles']}\n")
     if rec.get("db_no"):
         title_parts.append(f"DB#: {rec['db_no']}")
     sub_parts = []

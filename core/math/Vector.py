@@ -16,6 +16,15 @@ class Vector:
         if np.linalg.norm(self.N) == 0:
             raise ValueError("向量长度为 0，无法归一化")
         return self.N / np.linalg.norm(self.N)
+    def supplement(self, length: int):
+        '''
+        向量补充到指定长度(补0)
+        :param length: 目标长度
+        :return: 补充后的向量
+        '''
+        if len(self.N) >= length:
+            raise ValueError("向量长度超过指定长度")
+        return np.pad(self.N, (0, length - len(self.N)), 'constant', constant_values=(0, 0))
 
 def Cosine_similarity(Vector1: Vector, Vector2: Vector):
     if len(Vector1) != len(Vector2):
