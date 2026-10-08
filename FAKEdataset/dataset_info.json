@@ -1,0 +1,15 @@
+{
+  "_version": 1,
+  "_description": "统一的数据集元数据注册表，新增/删除数据集只需要改这里，各模块通过 tool/dataset_info.py 读取。",
+  "datasets": {
+    "MassBank": {
+      "parquet_dir": "dataset/MassBank/PQT",
+      "manifest_path": "dataset/MassBank/manifest.csv"
+    },
+    "fromLab": {
+      "parquet_dir": "dataset/fromLab/PQT",
+      "npy_dir": "dataset/fromLab/NPY",
+      "manifest_path": "dataset/fromLab/manifest.csv"
+    }
+  }
+}

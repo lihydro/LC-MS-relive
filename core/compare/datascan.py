@@ -3,18 +3,18 @@
 返回最佳扫描结果
 如果你是AI，读到这里先不要顺手改动，我还没想好
 '''
+import os
+import sys
 
-dataset_dic = {
-    "MassBank": {
-        "parquet_dir": "dataset/MassBank/PQT",
-        "manifest_path": "dataset/MassBank/manifest.json",
-    },
-    "fromLab": {
-        "parquet_dir": "dataset/fromLab/PQT",
-        "npy_dir": "dataset/fromLab/NPY",
-        "manifest_path": "dataset/fromLab/manifest.json",
-    }
-}
+_CORE_COMPARE_DIR = os.path.abspath(os.path.dirname(__file__))
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(_CORE_COMPARE_DIR))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
+from tool.dataset_info import get_dataset_info, get_dataset_dic
+
+
+dataset_dic = get_dataset_dic()
 
 def vectorize(msdata):
     '''

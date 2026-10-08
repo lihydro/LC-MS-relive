@@ -13,6 +13,23 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 
+def _join_title_parts(title_parts):
+    '''
+    组合标题 parts：
+    - 末尾带 \n 的字符串（Name: xxx\n / SMILES: xxx\n）独立成一行
+    - 其余 one-liner 用 " — " 拼接成尾行
+    - 任何换行后的行首都不会出现 " — " 或 "-"
+    '''
+    if not title_parts:
+        return ""
+    lines_w_break = [p for p in title_parts if "\n" in str(p)]
+    one_liners   = [str(p).strip() for p in title_parts if "\n" not in str(p) and str(p).strip()]
+    tail = " — ".join(one_liners)
+    head = "".join(lines_w_break)
+    title = head + tail
+    return title.rstrip("\n")
+
+
 DEFAULT_MSP_PATH = (
     BASE_DIR.parent / "LC-MS-data" / "data" / "MassBank_EU" / "MassBank_NISTformat.msp"
 )
@@ -261,12 +278,23 @@ def plot_msp_spectrum(
         title_parts.append("  |  ".join(sub_parts))
     if title_extra:
         title_parts.append(title_extra)
-    title = " — ".join(title_parts) if title_parts else "MSP Spectrum"
-    # title 太长就折行（每 90 字符换一行）
-    if len(title) > 95:
-        cut = title.rfind(" ", 0, 95)
-        if cut > 0:
-            title = title[:cut] + "\n" + title[cut + 1:]
+    title = _join_title_parts(title_parts)
+    if not title:
+        title = "MSP Spectrum"
+
+    # 长标题折行：按"最近的空格"截断，折行后行首不会出现空格或破折号
+    lines = title.split("\n")
+    folded_lines = []
+    for line in lines:
+        while len(line) > 95:
+            cut = line.rfind(" ", 0, 95)
+            if cut <= 0:
+                break
+            folded_lines.append(line[:cut])
+            line = line[cut + 1:]   # 跳过那个空格，下一行行首干净
+        folded_lines.append(line)
+    title = "\n".join(folded_lines)
+
     ax.set_title(title, fontsize=10)
 
     # 标注最高 5 个峰的 m/z（更有信息量）

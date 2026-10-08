@@ -19,7 +19,8 @@ def read_parquet_back(parquet_path):
 if __name__ == '__main__':
     df = read_parquet_back("dataset/MassBank/PQT/0a0d4dbf-c963-4e9b-8cf8-0988b926a762.parquet")
         
-    for i in df['mz_list']:
+    for i in list(df['mz_list']):
         print(i)
-    for i in df['ms_relative_intensity_list']:
+    print(type(list(df['mz_list'])))
+    for i in df['ms_relative_intensity_list']:  #两种可遍历对象
         print(i)
