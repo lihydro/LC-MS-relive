@@ -310,8 +310,8 @@
   <p class="subtitle">LC-MS Intelligent Spectrum Analysis System</p>
 
   <div class="actions">
-    <a class="btn primary" href="analize.html" id="btnStart">开始分析</a>
-    <a class="btn ghost" href="saves.html" id="btnDb">查看已有数据库</a>
+    <a class="btn primary" href="/analize" id="btnStart">开始分析</a>
+    <a class="btn ghost" href="/saves" id="btnDb">查看已有数据库</a>
   </div>
 </main>
 
@@ -599,7 +599,7 @@
     }, 260);
   });
 
-  /*  左上角帮助预留接口 */
+  /* 左上角帮助预留接口 */
   document.getElementById('btnHelp').addEventListener('click', function (e) {
 
     if (this.getAttribute('href') === '#') {
@@ -608,19 +608,6 @@
     }
   });
 
-  /* 两个主按钮预留接口 */
-  document.getElementById('btnStart').addEventListener('click', function (e) {
-    if (this.getAttribute('href') === 'analysis.html') {
-      e.preventDefault();
-      console.log('[开始分析] 请在此处接入分析页面链接');
-    }
-  });
-  document.getElementById('btnDb').addEventListener('click', function (e) {
-    if (this.getAttribute('href') === 'database.html') {
-      e.preventDefault();
-      console.log('[查看已有数据库] 请在此处接入数据库页面链接');
-    }
-  });
   resize();
   requestAnimationFrame(loop);
 
