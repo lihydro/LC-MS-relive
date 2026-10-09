@@ -651,6 +651,15 @@
           <div class="upload-status" id="uploadStatus"></div>
         </div>
         <div class="menu-card">
+          <label for="selectFileRaw">已上传文件（回看）</label>
+          <p class="menu-desc">自动按上传时间倒序，最近的为默认选中</p>
+          <div class="select-wrap">
+            <select id="selectFileRaw" disabled>
+              <option value="">等待数据…</option>
+            </select>
+          </div>
+        </div>
+        <div class="menu-card">
           <label for="selectRtRaw">液相色谱保留时间</label>
           <p class="menu-desc">选择保留时间以切换对应质谱</p>
           <div class="select-wrap">
@@ -783,11 +792,21 @@
 
   // ---------- DOM ----------
   var $ = function (id) { return document.getElementById(id); };
+  function _closestCard(el, cls) {
+    if (!el) return null;
+    var n = el;
+    while (n && n.nodeType === 1) {
+      if (n.classList && n.classList.contains(cls)) return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
   var el = {
     btnViewLibrary: $('btnViewLibrary'),
     btnStartML: $('btnStartML'),
     mlLoading: $('mlLoading'),
     sectionMl: $('sectionMl'),
+    selectFileRaw: $('selectFileRaw'),
     selectRtRaw: $('selectRtRaw'),
     simListRaw: $('simListRaw'),
     selectRtMl: $('selectRtMl'),
@@ -807,8 +826,17 @@
     btnUpload: $('btnUpload'),
     uploadStatus: $('uploadStatus')
   };
+  el.lcCardRaw   = _closestCard(el.chartRawLc, 'chart-card');
+  el.rtMenuRaw   = _closestCard(el.selectRtRaw, 'menu-card');
 
-  var state = { raw: null, ml: null };   // 最近一次注入的 payload（用于 resize 重绘）
+  // state: 原始区（raw）/ML 结果区（ml）各自记录最近一次 analysis 结果、当前选中的峰信息
+  var state = {
+    raw: null,          // 最近 setRawData / 后端 analyze 返回的 data（含 peaks[]）
+    ml: null,
+    rawUploaded: [],    // list_uploads 返回的 data[]（当前 IP 所有历史上传）
+    rawSelectedUuid: null,   // 当前 selectFileRaw 选中的 uuid
+    rawSelectedPeak: null,   // 当前 selectRtRaw 选中的 peak 对象 (n, rt_min, peak_ms1_index, label)
+  };
 
   // ---------- 工具：base64(JSON) 自动解码 ----------
   function decodePayload(p) {
@@ -1079,7 +1107,20 @@
         if (s) renderChart(libBox, drawSpectrum, s);
       }
     }
-    fillSelect(selRt, fmtRtOptions(p.rt_options || p.rtOptions), '无保留时间数据');
+    // 保留时间下拉：
+    // - 新链路（analyze_mzml 返回 peaks 结构）由 renderRtSelectOptions 填充，这里不要覆盖
+    // - 旧链路（rt_options / rtOptions）仍由 fmtRtOptions + fillSelect 工作
+    if ((p.rt_options || p.rtOptions) && !Array.isArray(p.peaks)) {
+      fillSelect(selRt, fmtRtOptions(p.rt_options || p.rtOptions), '无保留时间数据');
+    } else if (Array.isArray(p.peaks) && selRt && selRt.options.length > 0) {
+      // 新格式 peaks：如果当前下拉是空 placeholder 状态（比如刚 reset 之后），把选中值保留但不重填；否则什么也不做
+      var firstOpt = selRt.options[0];
+      if (firstOpt && (firstOpt.value === '' || selRt.disabled)) {
+        // 重置为 placeholder 状态了 — 恢复成 peaks 列表（但不调后端，只从 p.peaks 重建）
+        // 此时直接调用现有的 renderRtSelectOptions，避免重复造轮子
+        renderRtSelectOptions(p);
+      }
+    }
     renderSimList(selSim, fmtSimOptions(p.similar_spectra || p.similarSpectra));
     onSimChange(region);   // 依据默认选中项刷新谱库图/相似度条
   }
@@ -1251,8 +1292,8 @@
   // ================= 谱图上传 =================
   // 类型 → 允许后缀（大小写不敏感）与提示
   var UPLOAD_TYPES = {
-    lcms: { exts: ['.raw', '.mzML'], hint: '支持 .raw / .mzML', remark: '液质联用谱图' },
-    ms:   { exts: ['.mzML', '.csv'], hint: '支持 .mzML / .csv', remark: '单质谱' }
+    lcms: { exts: ['.raw', '.mzML'], hint: '支持 .raw / .mzML', remark: '液质联用谱图', type_category: 'LC_MS' },
+    ms:   { exts: ['.csv', '.parquet'], hint: '支持 .csv / .parquet', remark: '单质谱', type_category: 'MS' }
   };
   var uploadType = 'lcms';
   var selectedFile = null;
@@ -1321,6 +1362,7 @@
     var fd = new FormData();
     fd.append('file', selectedFile);
     fd.append('remark', UPLOAD_TYPES[uploadType].remark);
+    fd.append('type', UPLOAD_TYPES[uploadType].type_category);
     el.btnUpload.disabled = true;
     setUploadStatus('ing', '上传中… ' + selectedFile.name);
     fetch('/api/upload/', { method: 'POST', body: fd })
@@ -1330,12 +1372,18 @@
           .then(function (data) { return { ok: resp.ok, status: resp.status, data: data }; });
       })
       .then(function (r) {
-        if (r.ok) {
-          setUploadStatus('ok', '上传成功：' + selectedFile.name);
+        if (r.ok && r.data && r.data.code === 0 && r.data.data) {
+          setUploadStatus('ok', '上传成功：开始分析… ' + selectedFile.name);
           emit('lcms:upload', { file: selectedFile.name, type: uploadType, response: r.data });
           if (typeof LCMS.onUpload === 'function') LCMS.onUpload({ file: selectedFile.name, type: uploadType, response: r.data });
+          var entry = r.data.data;
+          // 刷新已上传列表 → 刷新后会选中刚上传的这个 uuid 作为最近文件 → 自动 analyze + 画 LC/MS
+          refreshUploadedList(/*selectUuid=*/entry.uuid).catch(function (err) {
+            setUploadStatus('err', '刷新文件列表失败：' + err.message);
+          });
         } else {
-          var msg = (r.data && r.data.detail) ? r.data.detail
+          var msg = (r.data && (r.data.detail || r.data.message))
+            ? (r.data.detail || r.data.message)
             : (r.data ? JSON.stringify(r.data) : 'HTTP ' + r.status);
           setUploadStatus('err', '上传失败：' + msg);
         }
@@ -1348,12 +1396,248 @@
       });
   });
 
-  // 尺寸变化重绘
+  // ================= 上传文件回看 / LC-MS 图像联动 =================
+  function clearChart(bodyEl) {
+    if (!bodyEl) return;
+    // 移除旧的 <img>（保留 canvas 和 placeholder）
+    Array.prototype.forEach.call(bodyEl.querySelectorAll('img.lc-ms-img'), function (i) { i.remove(); });
+    bodyEl.classList.remove('has-data');
+  }
+
+  function showChartImage(bodyEl, src) {
+    if (!bodyEl) return;
+    clearChart(bodyEl);
+    var img = document.createElement('img');
+    img.className = 'lc-ms-img';
+    img.alt = '';
+    img.style.position = 'absolute';
+    img.style.inset = '8px';
+    img.style.width = 'calc(100% - 16px)';
+    img.style.height = 'calc(100% - 16px)';
+    img.style.objectFit = 'contain';
+    img.style.background = '#fff';
+    img.style.borderRadius = '4px';
+    img.addEventListener('load', function () { bodyEl.classList.add('has-data'); });
+    img.src = src;
+    bodyEl.appendChild(img);
+  }
+
+  function renderFileSelectOptions(entries, selectUuid) {
+    el.selectFileRaw.innerHTML = '';
+    if (!entries || entries.length === 0) {
+      var o = document.createElement('option');
+      o.value = ''; o.textContent = '暂无上传记录';
+      el.selectFileRaw.appendChild(o);
+      el.selectFileRaw.disabled = true;
+      return;
+    }
+    entries.forEach(function (e) {
+      var o = document.createElement('option');
+      o.value = e.uuid;
+      var sizeMb = (e.size_bytes || 0) / 1024 / 1024;
+      var label = e.original_name + '  (' + sizeMb.toFixed(2) + ' MB)  ' + (e.uploaded_at || '');
+      if (e.uuid === selectUuid) o.selected = true;
+      // option 太长的话截断视觉，但 value 保持 uuid
+      o.textContent = label;
+      el.selectFileRaw.appendChild(o);
+    });
+    el.selectFileRaw.disabled = false;
+  }
+
+  function renderRtSelectOptions(analysis) {
+    el.selectRtRaw.innerHTML = '';
+    var peaks = (analysis && analysis.peaks) || [];
+    if (peaks.length === 0) {
+      var o = document.createElement('option');
+      o.value = ''; o.textContent = '该文件未检测到液相色谱峰';
+      el.selectRtRaw.appendChild(o);
+      el.selectRtRaw.disabled = true;
+      return;
+    }
+    peaks.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = String(p.peak_ms1_index);
+      o.dataset.n = String(p.n);
+      o.dataset.rt = String(p.rt_min);
+      o.dataset.peak = JSON.stringify(p);
+      o.textContent = p.label || ('峰 #' + p.n + '  RT=' + Number(p.rt_min).toFixed(3) + ' min');
+      el.selectRtRaw.appendChild(o);
+    });
+    el.selectRtRaw.disabled = false;
+  }
+
+  function setSimMeterValue(elMeter, v) {
+    if (!elMeter) return;
+    var label = elMeter.querySelector('.sim-value');
+    var fill = elMeter.querySelector('.sim-fill');
+    if (label) label.textContent = (v == null || isNaN(v)) ? '—' : (Number(v) * 100).toFixed(1) + '%';
+    if (fill) fill.style.width = (v == null || isNaN(v)) ? '0%' : (Math.max(0, Math.min(1, Number(v))) * 100).toFixed(1) + '%';
+  }
+
+  function setRawDisplayMode(mode) {
+    var showLc = (mode === 'LC_MS');
+    if (el.lcCardRaw) el.lcCardRaw.style.display = showLc ? '' : 'none';
+    if (el.rtMenuRaw) el.rtMenuRaw.style.display = showLc ? '' : 'none';
+  }
+
+  function _getEntryByUuid(uuid) {
+    if (!uuid || !state.rawUploaded) return null;
+    for (var i = 0; i < state.rawUploaded.length; i++) {
+      if (state.rawUploaded[i].uuid === uuid) return state.rawUploaded[i];
+    }
+    return null;
+  }
+
+  function _isPureMs(entry, analysisData) {
+    if (entry && entry.type_category === 'MS') return true;
+    if (analysisData && analysisData.type_category === 'MS') return true;
+    return false;
+  }
+
+  function loadAnalysisAndRender(uuid) {
+    state.rawSelectedUuid = uuid || null;
+    state.rawSelectedPeak = null;
+    if (!uuid) {
+      clearChart(el.chartRawLc);
+      clearChart(el.chartRawMs);
+      el.selectRtRaw.innerHTML = '<option value="">等待数据…</option>';
+      el.selectRtRaw.disabled = true;
+      setSimMeterValue(el.simMeterRaw, null);
+      setRawDisplayMode('LC_MS');
+      return Promise.resolve();
+    }
+    var entry = _getEntryByUuid(uuid);
+    var pureMs = _isPureMs(entry, null);
+
+    clearChart(el.chartRawMs);
+    if (pureMs) {
+      setRawDisplayMode('MS');
+      setUploadStatus('ing', '加载纯质谱图…');
+      var msSrc = '/api/plot/ms?uuid=' + encodeURIComponent(uuid)
+        + '&scope=me'
+        + '&_=' + encodeURIComponent(String(Date.now()));
+      showChartImage(el.chartRawMs, msSrc);
+      clearChart(el.chartRawLc);
+      el.selectRtRaw.innerHTML = '<option value="">纯质谱无保留时间</option>';
+      el.selectRtRaw.disabled = true;
+      state.raw = { type_category: 'MS', peaks: [] };
+      setSimMeterValue(el.simMeterRaw, null);
+      setUploadStatus('ok', '已加载纯质谱图');
+      return Promise.resolve();
+    }
+
+    setRawDisplayMode('LC_MS');
+    setUploadStatus('ing', '分析中… 请稍候（mzML 越大耗时越长）');
+    var url = '/api/analyze/?uuid=' + encodeURIComponent(uuid) + '&scope=me';
+    return fetch(url, { method: 'GET' })
+      .then(function (resp) { return resp.json(); })
+      .then(function (r) {
+        if (!r || r.code !== 0 || !r.data) throw new Error((r && r.message) || '分析失败');
+        var data = r.data;
+        state.raw = data;
+        if (_isPureMs(entry, data)) {
+          setRawDisplayMode('MS');
+          clearChart(el.chartRawLc);
+          el.selectRtRaw.innerHTML = '<option value="">纯质谱无保留时间</option>';
+          el.selectRtRaw.disabled = true;
+          setSimMeterValue(el.simMeterRaw, null);
+          var msSrc2 = '/api/plot/ms?uuid=' + encodeURIComponent(uuid)
+            + '&scope=me'
+            + '&_=' + encodeURIComponent(String(Date.now()));
+          showChartImage(el.chartRawMs, msSrc2);
+          setUploadStatus('ok', '已加载纯质谱图');
+          return;
+        }
+        if (typeof LCMS.setRawData === 'function') LCMS.setRawData(data);   // 预留接口
+        renderRtSelectOptions(data);
+        var lcSrc = '/api/plot/lc?uuid=' + encodeURIComponent(uuid) + '&scope=me';
+        showChartImage(el.chartRawLc, lcSrc + '&_=' + encodeURIComponent(String((data.peaks || []).length)));
+        setSimMeterValue(el.simMeterRaw, null);
+        clearChart(el.chartRawMs);
+        if (data.peaks && data.peaks.length > 0) {
+          var first = data.peaks[0];
+          el.selectRtRaw.value = String(first.peak_ms1_index);
+          state.rawSelectedPeak = first;
+          var msSrc = '/api/plot/ms?uuid=' + encodeURIComponent(uuid)
+            + '&scope=me'
+            + '&peak_n=' + encodeURIComponent(String(first.n))
+            + '&peak_ms1_index=' + encodeURIComponent(String(first.peak_ms1_index));
+          showChartImage(el.chartRawMs, msSrc + '&_=' + encodeURIComponent(String(first.n)));
+          setUploadStatus('ok', '分析完成：共检测到 ' + data.peaks.length + ' 个液相色谱峰，默认显示第 1 个');
+        } else {
+          setUploadStatus('ok', '分析完成：未检测到显著液相色谱峰（可尝试调低 peak_window_size）');
+        }
+      })
+      .catch(function (err) {
+        setUploadStatus('err', '分析失败：' + err.message);
+        clearChart(el.chartRawLc);
+        clearChart(el.chartRawMs);
+      });
+  }
+
+  function refreshUploadedList(selectUuid) {
+    return fetch('/api/uploads/?scope=me', { method: 'GET' })
+      .then(function (resp) { return resp.json(); })
+      .then(function (r) {
+        if (!r || r.code !== 0) throw new Error((r && r.message) || '读取已上传列表失败');
+        var entries = r.data || [];
+        state.rawUploaded = entries;
+        // 若未明确指定选中哪个：默认选第 0 个（最近上传的）
+        if (!selectUuid && entries.length > 0) selectUuid = entries[0].uuid;
+        renderFileSelectOptions(entries, selectUuid);
+        // 选中文件 → 分析 + 渲染
+        return loadAnalysisAndRender(selectUuid);
+      });
+  }
+
+  el.selectFileRaw.addEventListener('change', function () {
+    var uuid = el.selectFileRaw.value || '';
+    loadAnalysisAndRender(uuid);
+  });
+
+  el.selectRtRaw.addEventListener('change', function () {
+    var idx = el.selectRtRaw.value;
+    if (idx === '' || !state.rawSelectedUuid) return;
+    var selOpt = el.selectRtRaw.options[el.selectRtRaw.selectedIndex];
+    if (!selOpt) return;
+    var peak;
+    try { peak = JSON.parse(selOpt.dataset.peak || 'null'); } catch (e) { peak = null; }
+    state.rawSelectedPeak = peak;
+    var n = selOpt.dataset.n;
+    var msSrc = '/api/plot/ms?uuid=' + encodeURIComponent(state.rawSelectedUuid)
+      + '&scope=me'
+      + '&peak_ms1_index=' + encodeURIComponent(idx);
+    if (n) msSrc += '&peak_n=' + encodeURIComponent(String(n));
+    msSrc += '&_=' + encodeURIComponent(String(Date.now()));
+    showChartImage(el.chartRawMs, msSrc);
+  });
+
+  // 页面初始化：
+  // 1) 拉已上传列表 → 最近一个优先分析 + 显示 LC/MS
+  // 2) 每 10 分钟尝试一次"空闲图片清理"（后台，不影响界面）
+  document.addEventListener('DOMContentLoaded', function () {
+    refreshUploadedList().catch(function (err) {
+      console.warn('[LCMS] 初始读取上传列表失败（可能还没上传过文件）：', err);
+    });
+    try {
+      setInterval(function () {
+        fetch('/api/cleanup-idle-images?idle_minutes=30&dry_run=false',
+          { method: 'POST' }).catch(function () {});
+      }, 10 * 60 * 1000);   // 10 分钟一次
+    } catch (e) { /* ignore */ }
+  });
+
+  // 尺寸变化重绘：
+  // - raw 区如果是 "新格式 analyze_mzml 返回的 peaks 结构"（我们现在 <img> + CSS 自适应展示），不需要任何重绘，img 会随窗口尺寸自动 fit。
+  // - ml 区 / 老格式 raw 区（canvas + rt_options）仍走 renderRegion 重画 canvas 并填下拉。
   var resizeTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      if (state.raw) renderRegion('raw', state.raw);
+      // raw：仅在是旧 canvas 数据格式（有 rt_options 或 rtOptions 且无 peaks）时重绘
+      if (state.raw && (state.raw.rt_options || state.raw.rtOptions) && !Array.isArray(state.raw.peaks)) {
+        renderRegion('raw', state.raw);
+      }
       if (state.ml) renderRegion('ml', state.ml);
     }, 180);
   });

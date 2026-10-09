@@ -145,7 +145,7 @@ def plot(
     manifest_row: Optional[Any] = None,
     dataset_name: Optional[str] = None,
     uuid: Optional[str] = None,
-    figsize=(10.5, 4.6),
+    figsize=(18, 4.6),
     title_extra: Optional[str] = None,
 ):
     '''
@@ -290,7 +290,7 @@ def plot_by_name(dataset_name, name, show=False, title_extra=None):
     df = get_df(dataset_name, name)
     mrow = _lookup_manifest_row(dataset_name, uuid)
     return plot(df, manifest_row=mrow, dataset_name=dataset_name, uuid=uuid,
-                show=show, title_extra=title_extra)
+                show=show, title_extra=title_extra, save_path=f"temp/MS_spectrum/MS/{uuid}.png")
 
 
 if __name__ == "__main__":

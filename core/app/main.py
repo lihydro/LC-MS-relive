@@ -3,10 +3,17 @@ from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse, Response
-from core.app.route import api_router, file_router
+from core.app.route import (
+    api_router,
+    file_router,
+    upload_lcms_router,
+    viewer_lcms_router,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 TEMPLATE_DIR = BASE_DIR / "HTML" / "template"
+TEMP_DIR = BASE_DIR / "temp"
+TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI()
 
@@ -19,9 +26,17 @@ app.add_middleware(
 )
 
 app.include_router(api_router, prefix="/api")
-app.include_router(file_router, prefix="/api")
+# file_router 中老的 /api/upload/ 与 upload_lcms_router 路由同名冲突时：
+# 先注册 upload_lcms_router，让它优先响应 analize.html 中 fetch('/api/upload/')。
+# file_router 的 upload 目前仍保留但挂到 /api/legacy/ 避免冲突（历史兼容）。
+app.include_router(upload_lcms_router, prefix="/api")
+app.include_router(viewer_lcms_router, prefix="/api")
+app.include_router(file_router, prefix="/api/legacy")
 
 app.mount("/static", StaticFiles(directory=str(TEMPLATE_DIR)), name="static")
+# 把 temp/ 目录挂成静态文件：这样后端生成的 LC/MS png 路径，前端 <img src='/static-temp/path/to.png'> 就能访问
+# 同时 viewer_lcms 提供的 /api/plot/lc 返回 FileResponse 也能工作（两种方式互补）
+app.mount("/static-temp", StaticFiles(directory=str(TEMP_DIR)), name="static-temp")
 
 
 def _template_resp(name: str) -> FileResponse:
