@@ -201,6 +201,138 @@
   }
   .chart-body.has-data .placeholder { opacity: 0; pointer-events: none; }
 
+  /* --- 上传图片：高度自适应 + 右下角自由缩放（仅作用于 LC / MS 两张上传图） --- */
+  /* --chart-h 由 JS 按图片宽高比写入；未写入时回落到原有默认高度，canvas 绘制路径不受影响 */
+  .chart-body.has-data { height: var(--chart-h, 220px); }
+  .chart-body.tall.has-data { height: var(--chart-h, 250px); }
+  .chart-body .img-viewport {
+    position: absolute; inset: 8px;
+    overflow: hidden; background: #fff; border-radius: 4px;
+    display: none; opacity: 0;
+    transition: opacity .42s ease;
+    -webkit-user-select: none; user-select: none;
+  }
+  .chart-body .img-viewport.can-drag { cursor: grab; }
+  .chart-body .img-viewport.dragging { cursor: grabbing; }
+  .chart-body.has-data .img-viewport { display: block; }
+  /* 图片解码完成 → 淡入（与等待动画的淡出交叉过渡） */
+  .chart-body .img-viewport.reveal { opacity: 1; }
+  .chart-body .img-viewport img.lc-ms-img {
+    display: block; width: 100%; height: 100%;
+    object-fit: contain; background: #fff;
+  }
+  .chart-body .zoom-bar {
+    position: absolute; right: 12px; bottom: 12px; z-index: 5;
+    display: none; align-items: center; gap: 2px;
+    padding: 3px 4px; border-radius: 8px;
+    background: rgba(8,28,46,.82);
+    border: 1px solid rgba(120,220,255,.28);
+    box-shadow: 0 4px 14px rgba(0,0,0,.28);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    -webkit-user-select: none; user-select: none;
+  }
+  .chart-body.has-data .zoom-bar { display: flex; }
+  .chart-body .zoom-bar button {
+    min-width: 24px; height: 24px; padding: 0 6px;
+    border: 0; border-radius: 6px; cursor: pointer;
+    background: transparent; color: #d7f3ff;
+    font-size: 14px; line-height: 1;
+    transition: background .18s, color .18s;
+  }
+  .chart-body .zoom-bar button:hover { background: rgba(120,220,255,.22); color: #fff; }
+  .chart-body .zoom-bar .zoom-label {
+    min-width: 44px; text-align: center;
+    color: #b9ecff; font-size: 12px; letter-spacing: .04em;
+  }
+
+  /* --- 保留时间手动输入（预留接口 AskForTime） --- */
+  .rt-manual {
+    display: flex; gap: 8px; align-items: center;
+    margin-top: 10px;
+  }
+  .rt-manual .rt-input {
+    flex: 1 1 auto; min-width: 0;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(95,205,255,.35);
+    background: rgba(8,26,44,.85);
+    color: #eaf9ff; font-size: 13px; font-family: inherit;
+    letter-spacing: .04em; outline: none;
+    -moz-appearance: textfield; appearance: textfield;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .rt-manual .rt-input::placeholder { color: rgba(150,205,235,.38); }
+  .rt-manual .rt-input:focus {
+    border-color: rgba(120,220,255,.75);
+    box-shadow: 0 0 0 3px rgba(95,205,255,.14);
+  }
+  .rt-manual .rt-input::-webkit-outer-spin-button,
+  .rt-manual .rt-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .rt-manual .btn { flex: none; padding: 11px 18px; }
+
+  /* --- 加入质谱库（预留接口 AddMoreBitch） --- */
+  .add-lib-btn { width: 100%; }
+  .add-lib-btn[disabled] { opacity: .42; cursor: not-allowed; pointer-events: none; }
+
+  /* --- 通用弹窗 --- */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: rgba(2,10,20,.68);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .modal-mask[hidden] { display: none; }
+  .modal-box {
+    width: min(440px, 100%);
+    padding: 24px 24px 20px;
+    border-radius: 16px;
+    border: 1px solid rgba(95,205,255,.28);
+    background: linear-gradient(180deg, rgba(12,34,56,.99), rgba(7,20,34,.99));
+    box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+    color: #d8f3ff;
+  }
+  .modal-box h3 { margin: 0 0 10px; font-size: 16px; letter-spacing: .08em; }
+  .modal-box .modal-sub {
+    margin: 0 0 18px;
+    font-size: 11.5px; line-height: 1.75;
+    color: rgba(130,200,235,.55); letter-spacing: .05em;
+  }
+  .modal-field { margin-bottom: 16px; }
+  .modal-field > label {
+    display: block; font-size: 12px; letter-spacing: .12em;
+    color: #b9ecff; margin-bottom: 8px;
+  }
+  .modal-field input[type="text"] {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(95,205,255,.35);
+    background: rgba(6,22,38,.9);
+    color: #eaf9ff; font-size: 13px; font-family: inherit;
+    letter-spacing: .04em; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .modal-field input[type="text"]:focus {
+    border-color: rgba(120,220,255,.8);
+    box-shadow: 0 0 0 3px rgba(95,205,255,.15);
+  }
+  .modal-field select {
+    width: 100%;
+    appearance: none; -webkit-appearance: none;
+    padding: 11px 38px 11px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(95,205,255,.35);
+    background: rgba(6,22,38,.9);
+    color: #d8f3ff; font-size: 13px; font-family: inherit;
+    letter-spacing: .04em; cursor: pointer;
+  }
+  .modal-actions {
+    display: flex; justify-content: flex-end; gap: 10px;
+    margin-top: 22px;
+  }
+  .modal-actions .btn { padding: 9px 20px; }
+
   /* ============ 侧栏菜单 ============ */
   .side-col {
     position: sticky; top: 92px;
@@ -560,6 +692,135 @@
     to   { opacity: 1; transform: translateY(0); }
   }
 
+  /* ==================== 等待 / 过渡动画 ====================
+   *  三处：① LC —— 倒 Ω 形软管内液体左→右流动
+   *       ② MS —— 粒子从左向右轰击原子核
+   *       ③ 相似度比对 —— 背景文件夹查询 + 前景实时折线图
+   *  全部覆盖在对应 .chart-body 内，不改变显示框尺寸
+   * ==================================================== */
+  .chart-body .wait-layer {
+    position: absolute; inset: 0; z-index: 6;
+    pointer-events: none;              /* 纯装饰层：绝不拦截点击，动画播放时也能正常操作/跳转 */
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px; padding: 14px 18px;
+    background: radial-gradient(ellipse at 50% 38%, rgba(12,44,72,.96), rgba(4,13,24,.985) 74%);
+    overflow: hidden;
+    animation: waitIn .35s ease both;
+  }
+  .chart-body .wait-layer.leaving { animation: waitOut .42s ease both; }
+  @keyframes waitIn  { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes waitOut { from { opacity: 1; } to { opacity: 0; } }
+  /* 扫描网格底纹 */
+  .chart-body .wait-layer::before {
+    content: ''; position: absolute; inset: -2px;
+    background:
+      linear-gradient(rgba(95,205,255,.06) 1px, transparent 1px) 0 0 / 100% 22px,
+      linear-gradient(90deg, rgba(95,205,255,.06) 1px, transparent 1px) 0 0 / 22px 100%;
+    opacity: .85;
+    animation: waitGrid 3.4s linear infinite;
+  }
+  @keyframes waitGrid { from { background-position: 0 0, 0 0; } to { background-position: 0 22px, 22px 0; } }
+  .chart-body .wait-layer > * { position: relative; z-index: 1; }
+
+  .wait-art { flex: 1 1 auto; width: 100%; min-height: 0; position: relative; }
+  .wait-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .wait-caption {
+    flex: none; margin: 0;
+    font-size: 12px; letter-spacing: .3em; text-indent: .3em;
+    color: #b9ecff; text-shadow: 0 0 12px rgba(120,225,255,.5);
+    animation: textGlow 2.2s ease-in-out infinite;
+  }
+  .wait-caption.sim-confirm { color: #6effcd; text-shadow: 0 0 16px rgba(110,255,205,.7); }
+
+  /* LC：软管高光沿路径流动（dasharray 周期 56，偏移 -56 无缝循环） */
+  .hose-sheen { stroke-dasharray: 10 46; animation: hoseFlow 1.7s linear infinite; }
+  .hose-liquid { stroke-dasharray: 26 20; animation: hoseFlow 1.7s linear infinite; }
+  @keyframes hoseFlow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -56; } }
+
+  /* 相似度：背景文件夹查询动画 */
+  .sim-bg { opacity: .5; pointer-events: none; }
+  .sim-paper {
+    fill: rgba(150,215,255,.14); stroke: rgba(150,215,255,.45); stroke-width: 1;
+    animation: paperUp 3s ease-in-out infinite;
+  }
+  .sim-paper.p2 { animation-delay: 1s; }
+  .sim-paper.p3 { animation-delay: 2s; }
+  @keyframes paperUp {
+    0%   { transform: translateY(0);     opacity: 0; }
+    25%  { opacity: .85; }
+    80%  { opacity: .85; }
+    100% { transform: translateY(-58px); opacity: 0; }
+  }
+  .sim-mag { animation: magSweep 4.6s ease-in-out infinite; }
+  @keyframes magSweep {
+    0%, 100% { transform: translateX(-46px); }
+    50%      { transform: translateX(46px); }
+  }
+  .sim-beam { stroke-dasharray: 5 9; animation: hoseFlow 1.1s linear infinite; }
+
+  /* 图内文字标注 */
+  .hose-label {
+    fill: rgba(150,233,255,.85);
+    font-size: 30px; font-weight: 700; letter-spacing: .18em;
+    font-family: system-ui, "Segoe UI", sans-serif;
+  }
+  .hose-mini, .hit-mini {
+    fill: rgba(150,233,255,.5);
+    font-size: 11px; letter-spacing: .24em;
+    font-family: system-ui, "Segoe UI", sans-serif;
+  }
+  .hose-head { filter: drop-shadow(0 0 6px rgba(180,240,255,.95)); }
+
+  /* MS：原子核 / 电子轨道 / 粒子束 */
+  .hit-orbit {
+    transform-box: fill-box; transform-origin: center;
+    animation-name: hitOrbitSpin; animation-timing-function: linear; animation-iteration-count: infinite;
+  }
+  @keyframes hitOrbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .hit-pulse {
+    transform-box: fill-box; transform-origin: center;
+    animation: corePulse 1.6s ease-in-out infinite;
+  }
+  .hit-ring {
+    transform-box: fill-box; transform-origin: center;
+    animation: hitRing 1.5s ease-out infinite;
+  }
+  .hit-ring.r2 { animation-delay: .75s; }
+  @keyframes hitRing {
+    0%   { transform: scale(.5);  opacity: .95; }
+    100% { transform: scale(1.75); opacity: 0; }
+  }
+  .hit-beam { animation: beamFlow .7s linear infinite; }
+  @keyframes beamFlow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -16; } }
+
+  /* 相似度：折线图画布悬浮在文件夹动画之上（尺寸走 CSS 百分比，确保不铺满整框） */
+  .wait-layer[data-kind="sim"] .sim-line {
+    position: absolute !important; z-index: 2;
+    left: 50% !important; top: 46% !important;
+    right: auto !important; bottom: auto !important;
+    width: 66% !important; height: 58% !important;
+    transform: translate(-50%, -50%);
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(6,20,36,.72), rgba(4,12,24,.84));
+    border: 1px solid rgba(120,225,255,.4);
+    box-shadow:
+      0 10px 30px rgba(0,0,0,.5),
+      0 0 26px rgba(90,200,255,.22),
+      inset 0 0 30px rgba(60,160,220,.14);
+  }
+  /* 折线画布内的"上升"氛围：右上角斜向光带 */
+  .wait-layer[data-kind="sim"] .sim-line::after {
+    content: ''; position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
+    background: linear-gradient(58deg, transparent 46%, rgba(110,255,205,.10) 62%, transparent 76%);
+    animation: simSweep 2.4s ease-in-out infinite;
+  }
+  @keyframes simSweep {
+    0%, 100% { opacity: .35; transform: translateX(-6%); }
+    50%      { opacity: .95; transform: translateX(6%); }
+  }
+
   /* ============ 响应式 ============ */
   @media (max-width: 980px) {
     .grid { grid-template-columns: 1fr; }
@@ -667,6 +928,20 @@
               <option value="">等待数据…</option>
             </select>
           </div>
+          <div class="rt-manual">
+            <input type="number" id="inputRtRaw" class="rt-input" step="0.001" min="0"
+                   inputmode="decimal" placeholder="或手动输入保留时间 (min)">
+            <button type="button" class="btn primary" id="btnRtConfirm">确认</button>
+          </div>
+          <div class="upload-status" id="rtStatus"></div>
+        </div>
+        <div class="menu-card">
+          <label>加入指定质谱库</label>
+          <p class="menu-desc">将当前选中的质谱重命名后加入谱库（可选项）</p>
+          <button type="button" class="btn primary add-lib-btn" id="btnAddToLib" disabled>
+            重命名并加入谱库
+          </button>
+          <div class="upload-status" id="addLibStatus"></div>
         </div>
         <div class="menu-card">
           <label>质谱对比相似度</label>
@@ -768,6 +1043,32 @@
 
 </main>
 
+<!-- ==================== 加入质谱库 弹窗（预留接口 AddMoreBitch） ==================== -->
+<div class="modal-mask" id="addLibModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="addLibTitle">
+    <h3 id="addLibTitle">重命名并加入质谱库</h3>
+    <p class="modal-sub" id="addLibInfo">—</p>
+    <div class="modal-field">
+      <label for="addLibName">谱图名称（可修改）</label>
+      <input type="text" id="addLibName" maxlength="120" placeholder="谱图名称">
+    </div>
+    <div class="modal-field">
+      <label for="addLibSelect">目标质谱库</label>
+      <div class="select-wrap">
+        <select id="addLibSelect">
+          <option value="ass">LC-GC 谱库</option>
+          <option value="bitch">单质谱谱库</option>
+        </select>
+      </div>
+    </div>
+    <div class="upload-status" id="addLibModalStatus"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btnAddLibCancel">取消</button>
+      <button type="button" class="btn primary" id="btnAddLibConfirm">确认加入</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -780,12 +1081,19 @@
    *  window.LCMS.setLibrarySpectrum(spec[, name][, region])  更新谱库比对质谱图
    *  window.LCMS.startLoading() / stopLoading()  手动控制等待动画与按钮状态
    *  window.LCMS.reset()                  清空全部数据并恢复初始状态
+   *  window.LCMS.AskForTime(payload)       手动输入的保留时间回传后端   ← 预留接口
+   *  window.LCMS.AddMoreBitch(payload)     重命名质谱并加入指定谱库     ← 预留接口
+   *  window.LCMS.setSimTimeline(payload)   相似度比对实时折线图数据下发 ← 预留接口
+   *  window.LCMS.startSimCompare()/stopSimCompare()  比对等待动画显隐
    *
    *  回调（可赋值覆盖，亦派发同名 DOM CustomEvent 于 document）：
    *    LCMS.onViewLibrary()                     顶栏「查看质谱库」点击   ← 预留接口
    *    LCMS.onStartML()                         点击「开始机器学习分析」
    *    LCMS.onRawSelectChanged({rt, spectrumId, spectrumName, similarity})
    *    LCMS.onMlSelectChanged({rt, spectrumId, spectrumName, similarity})
+   *    LCMS.onAskForTime(payload)               手动保留时间确认提交     ← 预留接口
+   *    LCMS.onAddMoreBitch(payload)             确认「重命名并加入谱库」 ← 预留接口
+   *    LCMS.onSimTimeline(payload)              相似度比对进度下发       ← 预留接口
    *
    *  所有 set* 接口均接受 对象 或 base64(JSON) 字符串（自动解码）。
    * ================================================================ */
@@ -824,7 +1132,19 @@
     fileText: $('fileText'),
     fileAccept: $('fileAccept'),
     btnUpload: $('btnUpload'),
-    uploadStatus: $('uploadStatus')
+    uploadStatus: $('uploadStatus'),
+    inputRtRaw: $('inputRtRaw'),
+    btnRtConfirm: $('btnRtConfirm'),
+    rtStatus: $('rtStatus'),
+    btnAddToLib: $('btnAddToLib'),
+    addLibStatus: $('addLibStatus'),
+    addLibModal: $('addLibModal'),
+    addLibInfo: $('addLibInfo'),
+    addLibName: $('addLibName'),
+    addLibSelect: $('addLibSelect'),
+    addLibModalStatus: $('addLibModalStatus'),
+    btnAddLibConfirm: $('btnAddLibConfirm'),
+    btnAddLibCancel: $('btnAddLibCancel')
   };
   el.lcCardRaw   = _closestCard(el.chartRawLc, 'chart-card');
   el.rtMenuRaw   = _closestCard(el.selectRtRaw, 'menu-card');
@@ -836,6 +1156,8 @@
     rawUploaded: [],    // list_uploads 返回的 data[]（当前 IP 所有历史上传）
     rawSelectedUuid: null,   // 当前 selectFileRaw 选中的 uuid
     rawSelectedPeak: null,   // 当前 selectRtRaw 选中的 peak 对象 (n, rt_min, peak_ms1_index, label)
+    rawDisplayMode: 'LC_MS',  // 原始区当前展示模式：'LC_MS' | 'MS'
+    simTimeline: []           // 相似度比对进度点 [{t, similarity}]（预留接口 setSimTimeline）
   };
 
   // ---------- 工具：base64(JSON) 自动解码 ----------
@@ -1182,6 +1504,7 @@
     emit(isRaw ? 'lcms:raw-select' : 'lcms:ml-select', detail);
     var cb = isRaw ? LCMS.onRawSelectChanged : LCMS.onMlSelectChanged;
     if (typeof cb === 'function') cb(detail);
+    if (isRaw) refreshAddLibEntry();   // 选择变化后刷新“加入指定质谱库”可用状态
   }
 
   // 单击选中（仅预览），双击确认（返回后端）
@@ -1242,13 +1565,94 @@
     startLoading: startLoading,
     stopLoading: stopLoading,
 
+    /**
+     * 预留接口 setSimTimeline：相似度比对实时折线图
+     * 后端在比对过程中可多次下发，页面据此实时刷新折线
+     * @param payload {t, similarity} 单个点 | {points:[{t,similarity}]} 批量 | {done:true} 完成
+     */
+    setSimTimeline: function (payload) {
+      emit('lcms:sim-timeline', payload);
+      if (typeof LCMS.onSimTimeline === 'function') {
+        try { LCMS.onSimTimeline(payload); } catch (e) { /* ignore */ }
+      }
+      return setSimTimeline(payload);
+    },
+    /** 显示相似度比对等待动画（文件夹查询 + 实时折线）；caption 可选 */
+    startSimCompare: function (opt) { startSimCompare(opt); },
+    /** 隐藏相似度比对等待动画 */
+    stopSimCompare: function () { stopSimCompare(); },
+
+    /**
+     * 预留接口 AskForTime：把用户手动输入的保留时间回传后端
+     * @param payload {uuid, file, rt, unit, peak_ms1_index, peak_n} 或 base64(JSON)
+     * @returns Promise<{status:'ok'|'pending', data?}>
+     */
+    AskForTime: function (payload) {
+      var p = decodePayload(payload) || payload;
+      if (!p) return Promise.reject(new Error('payload 无效'));
+      emit('lcms:ask-for-time', p);
+      if (typeof LCMS.onAskForTime === 'function') {
+        try { return Promise.resolve(LCMS.onAskForTime(p)); }
+        catch (e) { return Promise.reject(e); }
+      }
+      return fetch(ASK_FOR_TIME_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(p)
+      }).then(function (resp) {
+        return resp.json().catch(function () { return null; }).then(function (d) {
+          return { ok: resp.ok, status: resp.status, data: d };
+        });
+      }).then(function (r) {
+        if (r.ok && r.data && r.data.code === 0) return { status: 'ok', data: r.data };
+        console.warn('[LCMS] AskForTime 预留接口未就绪，已跳过发送：', r.status, r.data);
+        return { status: 'pending', status_code: r.status };
+      }).catch(function (err) {
+        console.warn('[LCMS] AskForTime 预留接口未就绪，已跳过发送：', err.message);
+        return { status: 'pending' };
+      });
+    },
+
+    /**
+     * 预留接口 AddMoreBitch：把（可重命名的）质谱加入指定谱库
+     * @param payload {uuid, file, name, library, peak_ms1_index, peak_n, rt_min} 或 base64(JSON)
+     * @returns Promise<{status:'ok'|'pending', data?}>
+     */
+    AddMoreBitch: function (payload) {
+      var p = decodePayload(payload) || payload;
+      if (!p) return Promise.reject(new Error('payload 无效'));
+      emit('lcms:add-more-bitch', p);
+      if (typeof LCMS.onAddMoreBitch === 'function') {
+        try { return Promise.resolve(LCMS.onAddMoreBitch(p)); }
+        catch (e) { return Promise.reject(e); }
+      }
+      return fetch(ADD_MORE_BITCH_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(p)
+      }).then(function (resp) {
+        return resp.json().catch(function () { return null; }).then(function (d) {
+          return { ok: resp.ok, status: resp.status, data: d };
+        });
+      }).then(function (r) {
+        if (r.ok && r.data && r.data.code === 0) return { status: 'ok', data: r.data };
+        console.warn('[LCMS] AddMoreBitch 预留接口未就绪，已跳过发送：', r.status, r.data);
+        return { status: 'pending', status_code: r.status };
+      }).catch(function (err) {
+        console.warn('[LCMS] AddMoreBitch 预留接口未就绪，已跳过发送：', err.message);
+        return { status: 'pending' };
+      });
+    },
+
     /** 清空全部数据并恢复初始状态 */
     reset: function () {
       state.raw = state.ml = null;
+      state.simTimeline = [];
       stopLoading();
       el.sectionMl.hidden = true;
       [el.chartRawLc, el.chartRawMs, el.chartLibMs, el.chartMlLc, el.chartMlMs, el.chartMlLib]
         .forEach(function (b) {
+          hideWaitLayer(b);
           b.classList.remove('has-data');
           var c = b.querySelector('canvas');
           var ctx = c.getContext('2d');
@@ -1260,6 +1664,12 @@
       renderSimList(el.simListMl, null);
       updateSimMeter(el.simMeterRaw, null);
       updateSimMeter(el.simMeterMl, null);
+      // 新增控件复位
+      if (el.inputRtRaw) el.inputRtRaw.value = '';
+      clearScopedStatus(el.rtStatus);
+      clearScopedStatus(el.addLibStatus);
+      closeAddLibModal();
+      refreshAddLibEntry();
     },
 
     /* 可覆盖回调 */
@@ -1267,7 +1677,10 @@
     onStartML: null,
     onRawSelectChanged: null,
     onMlSelectChanged: null,
-    onUpload: null
+    onUpload: null,
+    onAskForTime: null,      // ← 预留接口 AskForTime
+    onAddMoreBitch: null,    // ← 预留接口 AddMoreBitch
+    onSimTimeline: null      // ← 预留接口 setSimTimeline（相似度实时折线）
   };
   window.LCMS = LCMS;
 
@@ -1288,6 +1701,23 @@
   el.selectRtMl.addEventListener('change',  function () { onSimChange('ml'); });
   bindSimList(el.simListRaw, 'raw');
   bindSimList(el.simListMl,  'ml');
+
+  // ---- 预留接口 AskForTime：手动输入保留时间并确认 ----
+  el.btnRtConfirm.addEventListener('click', submitManualRt);
+  el.inputRtRaw.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitManualRt(); }
+  });
+
+  // ---- 预留接口 AddMoreBitch：重命名并加入指定谱库 ----
+  el.btnAddToLib.addEventListener('click', openAddLibModal);
+  el.btnAddLibCancel.addEventListener('click', closeAddLibModal);
+  el.btnAddLibConfirm.addEventListener('click', confirmAddLib);
+  el.addLibModal.addEventListener('click', function (e) {
+    if (e.target === el.addLibModal) closeAddLibModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && el.addLibModal && !el.addLibModal.hidden) closeAddLibModal();
+  });
 
   // ================= 谱图上传 =================
   // 类型 → 允许后缀（大小写不敏感）与提示
@@ -1397,29 +1827,298 @@
   });
 
   // ================= 上传文件回看 / LC-MS 图像联动 =================
-  function clearChart(bodyEl) {
-    if (!bodyEl) return;
-    // 移除旧的 <img>（保留 canvas 和 placeholder）
-    Array.prototype.forEach.call(bodyEl.querySelectorAll('img.lc-ms-img'), function (i) { i.remove(); });
-    bodyEl.classList.remove('has-data');
+  // 上传图片采用「视口 + 自适应高度 + 右下角自由缩放」方案：
+  //  - 显示框高度按图片宽高比自动调节（--chart-h），使图片在 100% 时正好铺满显示框；
+  //  - 缩放只改变 <img> 的显示比例，显示框尺寸保持不变，放大后可滚动查看细节。
+  var ZOOM_STEPS = [50, 75, 100, 125, 150, 200, 250, 300, 400];
+
+  // 拖拽平移状态（全局仅一份，避免反复创建监听器造成泄漏）
+  var _panState = null;
+  window.addEventListener('mousemove', function (e) {
+    if (!_panState) return;
+    var v = _panState.view;
+    v.scrollLeft = _panState.sl - (e.clientX - _panState.sx);
+    v.scrollTop  = _panState.st - (e.clientY - _panState.sy);
+  });
+  window.addEventListener('mouseup', function () {
+    if (!_panState) return;
+    if (_panState.view && _panState.view.classList) _panState.view.classList.remove('dragging');
+    _panState = null;
+  });
+
+  // 按图片原始宽高比计算显示框高度，使 100% 时图片铺满（不改变缩放状态）
+  function fitChartHeight(bodyEl) {
+    var img = bodyEl && bodyEl._lcmsImg;
+    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+    if (bodyEl._lcZoom && bodyEl._lcZoom !== 100) return;   // 缩放中不重算高度
+    var inner = bodyEl.clientWidth - 16;                    // 视口左右各 8px 内边距
+    if (inner <= 0) return;
+    var h = Math.round(inner * img.naturalHeight / img.naturalWidth) + 16;
+    h = Math.max(160, Math.min(720, h));                    // 极端比例上下限保护
+    bodyEl.style.setProperty('--chart-h', h + 'px');
   }
 
-  function showChartImage(bodyEl, src) {
+  // 应用缩放：100% 时视口锁定、图片正好铺满；其它档位视口可滚动查看细节，显示框高度不变
+  function applyZoom(bodyEl, pct) {
+    var img = bodyEl && bodyEl._lcmsImg;
+    var vp = bodyEl && bodyEl.querySelector('.img-viewport');
+    if (!img || !vp) return;
+    bodyEl._lcZoom = pct;
+    if (pct === 100) {
+      vp.style.overflow = 'hidden';
+      vp.classList.remove('can-drag');
+      img.style.width = '100%';
+      img.style.height = '100%';
+    } else {
+      vp.style.overflow = 'auto';
+      vp.classList.add('can-drag');   // 放大后可按住拖动平移
+      img.style.width = pct + '%';
+      img.style.height = 'auto';
+    }
+    var lbl = bodyEl.querySelector('.zoom-bar .zoom-label');
+    if (lbl) lbl.textContent = pct + '%';
+  }
+
+  function zoomBy(bodyEl, dir) {
+    var cur = (bodyEl && bodyEl._lcZoom) || 100;
+    var idx = 0, best = Infinity;
+    for (var i = 0; i < ZOOM_STEPS.length; i++) {
+      var d = Math.abs(ZOOM_STEPS[i] - cur);
+      if (d < best) { best = d; idx = i; }
+    }
+    var next = ZOOM_STEPS[Math.max(0, Math.min(ZOOM_STEPS.length - 1, idx + dir))];
+    applyZoom(bodyEl, next);
+  }
+
+  function buildZoomBar(bodyEl) {
+    var bar = document.createElement('div');
+    bar.className = 'zoom-bar';
+    function mkBtn(text, title, fn) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = text; b.title = title;
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault(); ev.stopPropagation(); fn();
+      });
+      return b;
+    }
+    var lbl = document.createElement('span');
+    lbl.className = 'zoom-label';
+    lbl.textContent = '100%';
+    bar.appendChild(mkBtn('−', '缩小', function () { zoomBy(bodyEl, -1); }));
+    bar.appendChild(lbl);
+    bar.appendChild(mkBtn('+', '放大', function () { zoomBy(bodyEl, +1); }));
+    bar.appendChild(mkBtn('重置', '回到初始大小', function () { applyZoom(bodyEl, 100); }));
+    return bar;
+  }
+
+  function clearChart(bodyEl, keepWaitLayer) {
     if (!bodyEl) return;
-    clearChart(bodyEl);
+    if (_panState && _panState.view && bodyEl.contains(_panState.view)) _panState = null;  // 避免拖拽残留
+    if (!keepWaitLayer) hideWaitLayer(bodyEl);   // 需要等待动画连续播放时保留图层
+    // 移除旧的 <img>（保留 canvas 和 placeholder），并清理视口 / 缩放条 / 自适应高度
+    Array.prototype.forEach.call(bodyEl.querySelectorAll('img.lc-ms-img'), function (i) { i.remove(); });
+    var vp = bodyEl.querySelector('.img-viewport');
+    if (vp) vp.remove();
+    var zb = bodyEl.querySelector('.zoom-bar');
+    if (zb) zb.remove();
+    bodyEl.classList.remove('has-data');
+    bodyEl.style.removeProperty('--chart-h');
+    bodyEl._lcmsImg = null;
+    bodyEl._lcZoom = null;
+  }
+
+  function showChartImage(bodyEl, src, kind) {
+    if (!bodyEl) return;
+    // 需要等待动画时：保留已有图层（动画连续不中断），否则清掉
+    var wantWait = (kind === 'ms' || kind === 'lc') && bodyEl.offsetParent !== null;
+    clearChart(bodyEl, wantWait);
+
+    if (wantWait) showWaitLayer(bodyEl, kind);   // 数据到达前持续播放，直到图片真正绘制完成
+
+    var vp = document.createElement('div');
+    vp.className = 'img-viewport';
+
+    // 功能：放大后可按住鼠标左键直接拖动图像（只改变视口滚动位置，显示框尺寸不变）
+    vp.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      if (vp.scrollWidth <= vp.clientWidth && vp.scrollHeight <= vp.clientHeight) return; // 未放大不可拖
+      _panState = { view: vp, sx: e.clientX, sy: e.clientY, sl: vp.scrollLeft, st: vp.scrollTop };
+      vp.classList.add('dragging');
+      e.preventDefault();
+    });
+
     var img = document.createElement('img');
     img.className = 'lc-ms-img';
     img.alt = '';
-    img.style.position = 'absolute';
-    img.style.inset = '8px';
-    img.style.width = 'calc(100% - 16px)';
-    img.style.height = 'calc(100% - 16px)';
-    img.style.objectFit = 'contain';
-    img.style.background = '#fff';
-    img.style.borderRadius = '4px';
-    img.addEventListener('load', function () { bodyEl.classList.add('has-data'); });
+    img.draggable = false;
+
+    bodyEl._lcmsImg = img;
+    bodyEl._lcZoom = 100;
+
+    vp.appendChild(img);
+    bodyEl.appendChild(vp);
+    bodyEl.appendChild(buildZoomBar(bodyEl));
+
+    img.addEventListener('load', function () {
+      bodyEl.classList.add('has-data');   // 显示视口 + 启用 --chart-h 高度
+      fitChartHeight(bodyEl);             // 功能1：按图片大小自动调节显示框高度
+      applyZoom(bodyEl, 100);             // 初始化缩放状态
+      // 等图片真正绘制出一帧后，再与等待动画做交叉淡化（动画不停到最后一刻）
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (vp.isConnected) vp.classList.add('reveal');   // 图片淡入
+          hideWaitLayer(bodyEl);                            // 等待动画同步淡出
+        });
+      });
+    });
+    img.addEventListener('error', function () { hideWaitLayer(bodyEl); });
     img.src = src;
-    bodyEl.appendChild(img);
+  }
+
+  /* ================================================================
+   *  预留接口 AskForTime —— 手动输入的液相色谱保留时间回传后端
+   *  接口名：AskForTime    默认端点：POST /api/ask-for-time
+   *  payload: { uuid, file, rt, unit, peak_ms1_index, peak_n }
+   * ================================================================ */
+  var ASK_FOR_TIME_ENDPOINT = '/api/ask-for-time';
+
+  function setScopedStatus(node, cls, msg) {
+    if (!node) return;
+    node.className = 'upload-status show ' + cls;
+    node.textContent = msg || '';
+  }
+  function clearScopedStatus(node) {
+    if (!node) return;
+    node.className = 'upload-status';
+    node.textContent = '';
+  }
+
+  function submitManualRt() {
+    var raw = el.inputRtRaw ? el.inputRtRaw.value : '';
+    var rt = parseFloat(raw);
+    if (raw === '' || !isFinite(rt) || rt < 0) {
+      setScopedStatus(el.rtStatus, 'err', '请输入有效的保留时间（非负数字，单位 min）');
+      return;
+    }
+    if (!state.rawSelectedUuid) {
+      setScopedStatus(el.rtStatus, 'err', '请先在“已上传文件”中选择一个文件');
+      return;
+    }
+    var entry = _getEntryByUuid(state.rawSelectedUuid);
+    var peak = state.rawSelectedPeak;
+    var payload = {
+      uuid: state.rawSelectedUuid,
+      file: entry ? entry.original_name : null,
+      rt: rt,
+      unit: 'min',
+      peak_ms1_index: peak ? peak.peak_ms1_index : null,
+      peak_n: peak ? peak.n : null
+    };
+    setScopedStatus(el.rtStatus, 'ing', '正在提交保留时间…');
+    LCMS.AskForTime(payload).then(function (res) {
+      if (res && res.status === 'ok') {
+        setScopedStatus(el.rtStatus, 'ok', '保留时间已提交：' + rt + ' min');
+      } else {
+        setScopedStatus(el.rtStatus, 'ok',
+          '保留时间已记录：' + rt + ' min（预留接口 AskForTime，待后端接入）');
+      }
+    }).catch(function (err) {
+      setScopedStatus(el.rtStatus, 'err', '提交失败：' + (err && err.message ? err.message : err));
+    });
+  }
+
+  /* ================================================================
+   *  预留接口 AddMoreBitch —— 重命名选中质谱并加入指定谱库
+   *  接口名：AddMoreBitch  默认端点：POST /api/library/add
+   *  payload: { uuid, file, name, library, peak_ms1_index, peak_n, rt_min }
+   *  library: 'ass'（LC-GC 谱库）| 'bitch'（单质谱谱库）
+   * ================================================================ */
+  var ADD_MORE_BITCH_ENDPOINT = '/api/library/add';
+  var LIB_LABELS = { ass: 'LC-GC 谱库', bitch: '单质谱谱库' };
+
+  // 当前是否有可加入谱库的质谱：纯质谱文件，或 LC-MS 下已选中的峰
+  function _canAddToLib() {
+    if (!state.rawSelectedUuid) return false;
+    if (state.rawDisplayMode === 'MS') return !!state.raw;
+    return !!state.rawSelectedPeak;
+  }
+
+  // 默认名称 = 上传文件命名 + 保留时间（纯质谱无保留时间时仅用文件名）
+  function _defaultAddLibName() {
+    var entry = _getEntryByUuid(state.rawSelectedUuid);
+    var base = (entry && entry.original_name) ? entry.original_name.replace(/\.[^.]+$/, '') : '';
+    if (!base) base = 'spectrum';
+    var peak = state.rawSelectedPeak;
+    var rt = (peak && peak.rt_min != null) ? Number(peak.rt_min) : null;
+    if (rt == null || isNaN(rt)) return base;
+    return base + '_' + rt.toFixed(3) + 'min';
+  }
+
+  // 刷新“加入指定质谱库”卡片可用状态（未选择质谱 → 禁用）
+  function refreshAddLibEntry() {
+    if (!el.btnAddToLib) return;
+    var ok = _canAddToLib();
+    el.btnAddToLib.disabled = !ok;
+    if (!ok) {
+      clearScopedStatus(el.addLibStatus);
+      setScopedStatus(el.addLibStatus, 'ing', '请先在“液相色谱保留时间”中选择一个质谱');
+    }
+  }
+
+  function openAddLibModal() {
+    if (!_canAddToLib()) return;
+    var entry = _getEntryByUuid(state.rawSelectedUuid);
+    var peak = state.rawSelectedPeak;
+    var parts = ['来源文件：' + (entry && entry.original_name ? entry.original_name : '—')];
+    if (peak && peak.rt_min != null) {
+      parts.push('保留时间：' + Number(peak.rt_min).toFixed(3) + ' min');
+      if (peak.n != null) parts.push('峰序号：#' + peak.n);
+    } else {
+      parts.push('纯质谱（无保留时间）');
+    }
+    el.addLibInfo.textContent = parts.join(' · ');
+    el.addLibName.value = _defaultAddLibName();
+    clearScopedStatus(el.addLibModalStatus);
+    el.addLibModal.hidden = false;
+    try { el.addLibName.focus(); el.addLibName.select(); } catch (e) { /* ignore */ }
+  }
+
+  function closeAddLibModal() {
+    el.addLibModal.hidden = true;
+    clearScopedStatus(el.addLibModalStatus);
+  }
+
+  function confirmAddLib() {
+    if (!_canAddToLib()) { closeAddLibModal(); return; }
+    var name = (el.addLibName.value || '').trim();
+    if (!name) { setScopedStatus(el.addLibModalStatus, 'err', '请填写谱图名称'); return; }
+    var lib = el.addLibSelect.value;
+    var label = LIB_LABELS[lib] || lib;
+    var entry = _getEntryByUuid(state.rawSelectedUuid);
+    var peak = state.rawSelectedPeak || {};
+    var payload = {
+      uuid: state.rawSelectedUuid,
+      file: entry ? entry.original_name : null,
+      name: name,
+      library: lib,
+      peak_ms1_index: peak.peak_ms1_index != null ? peak.peak_ms1_index : null,
+      peak_n: peak.n != null ? peak.n : null,
+      rt_min: peak.rt_min != null ? Number(peak.rt_min) : null
+    };
+    setScopedStatus(el.addLibModalStatus, 'ing', '正在提交…');
+    LCMS.AddMoreBitch(payload).then(function (res) {
+      if (res && res.status === 'ok') {
+        setScopedStatus(el.addLibModalStatus, 'ok', '已加入「' + label + '」：' + name);
+      } else {
+        setScopedStatus(el.addLibModalStatus, 'ok',
+          '已提交「' + name + '」→「' + label + '」（预留接口 AddMoreBitch，待后端接入）');
+      }
+      setScopedStatus(el.addLibStatus, 'ok', '已提交：' + name + ' → ' + label);
+      setTimeout(closeAddLibModal, 1100);
+    }).catch(function (err) {
+      setScopedStatus(el.addLibModalStatus, 'err',
+        '提交失败：' + (err && err.message ? err.message : err));
+    });
   }
 
   function renderFileSelectOptions(entries, selectUuid) {
@@ -1475,10 +2174,560 @@
   }
 
   function setRawDisplayMode(mode) {
+    state.rawDisplayMode = mode;
     var showLc = (mode === 'LC_MS');
     if (el.lcCardRaw) el.lcCardRaw.style.display = showLc ? '' : 'none';
     if (el.rtMenuRaw) el.rtMenuRaw.style.display = showLc ? '' : 'none';
   }
+
+  /* ================================================================
+   *  等待 / 过渡动画（三处）
+   *   ① 'lc'    液相色谱分析：倒 Ω 形软管 + 液体左→右流动（caption 正在分析液相色谱）
+   *   ② 'ms'    质谱解析：粒子左→右轰击原子核
+   *   ③ 'sim'   相似度比对：背景文件夹查询动画 + 前景实时折线图
+   *              （真实数据逻辑见下方注释块；当前为 5 秒演示动画）
+   *  图层盖在显示框内，不改变显示框尺寸
+   * ================================================================ */
+  var SVG_N = 'http://www.w3.org/2000/svg';
+  var WAIT_CAPTIONS = { lc: '正在分析液相色谱', ms: '正在解析质谱', sim: '正在比对质谱相似度' };
+
+  // 倒 Ω 形软管：左进 → 中段上拱 → 右出，液体沿路径循环流动
+  var HOSE_PATH = 'M12 300 L12 190 Q12 86 64 86 L120 86 Q150 86 162 58 ' +
+                  'C170 36 182 26 200 26 C218 26 230 36 238 58 ' +
+                  'Q250 86 280 86 L336 86 Q388 86 388 190 L388 300';
+  function buildHoseSvg() {
+    var svg = document.createElementNS(SVG_N, 'svg');
+    svg.setAttribute('viewBox', '0 0 400 300');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.innerHTML =
+      '<defs>' +
+        '<linearGradient id="hoseG" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="#5fe0ff"/><stop offset="45%" stop-color="#7fb2ff"/>' +
+          '<stop offset="100%" stop-color="#6effcd"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="liquidG" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="#eafaff"/><stop offset="50%" stop-color="#96e9ff"/>' +
+          '<stop offset="100%" stop-color="#6effcd"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<path d="' + HOSE_PATH + '" fill="none" stroke="rgba(120,205,255,.16)" stroke-width="56" ' +
+        'stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + HOSE_PATH + '" fill="none" stroke="url(#hoseG)" stroke-width="30" ' +
+        'stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>' +
+      '<path d="' + HOSE_PATH + '" fill="none" stroke="#04121f" stroke-width="24" ' +
+        'stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + HOSE_PATH + '" fill="none" stroke="url(#liquidG)" stroke-width="17" ' +
+        'stroke-linecap="round" stroke-linejoin="round" opacity=".28"/>' +
+      '<path class="hose-liquid" d="' + HOSE_PATH + '" fill="none" stroke="url(#liquidG)" ' +
+        'stroke-width="17" stroke-linecap="round" stroke-linejoin="round" opacity=".95"/>' +
+      '<path class="hose-sheen" d="' + HOSE_PATH + '" fill="none" stroke="#ffffff" ' +
+        'stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>' +
+      '<path d="' + HOSE_PATH + '" fill="none" stroke="rgba(200,240,255,.28)" stroke-width="1"/>' +
+      '<circle class="hose-head" r="4.6" fill="#ffffff"/>' +
+      '<text x="200" y="176" text-anchor="middle" class="hose-label">LC</text>' +
+      '<text x="12" y="30" text-anchor="start" class="hose-mini">IN</text>' +
+      '<text x="388" y="30" text-anchor="end" class="hose-mini">OUT</text>';
+    return svg;
+  }
+
+  // 粒子轰击原子核
+  function buildHitSvg() {
+    var svg = document.createElementNS(SVG_N, 'svg');
+    svg.setAttribute('viewBox', '0 0 400 300');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    var orbits = '';
+    var radii = [30, 52, 78, 108];
+    for (var i = 0; i < radii.length; i++) {
+      orbits += '<ellipse class="hit-orbit" cx="294" cy="150" rx="' + radii[i] + '" ry="' + (radii[i] * 0.42) +
+        '" fill="none" stroke="rgba(120,205,255,' + (0.34 - i * 0.055).toFixed(2) + ')" stroke-width="1.2" ' +
+        'style="animation-duration:' + (6 + i * 2.2) + 's"/>';
+    }
+    svg.innerHTML =
+      '<defs>' +
+        '<linearGradient id="hitG" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="rgba(120,225,255,0)"/><stop offset="100%" stop-color="#96e9ff"/>' +
+        '</linearGradient>' +
+        '<filter id="hitCoreG"><feGaussianBlur stdDeviation="6" result="b"/>' +
+          '<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+      '</defs>' +
+      orbits +
+      '<g class="hit-gun">' +
+        '<rect x="4" y="138" width="42" height="24" rx="7" fill="rgba(12,36,60,.95)" stroke="rgba(120,225,255,.7)" stroke-width="1.2"/>' +
+        '<rect x="46" y="145" width="16" height="10" rx="4" fill="rgba(150,233,255,.55)"/>' +
+        '<circle cx="16" cy="150" r="4" fill="#6effcd"/>' +
+      '</g>' +
+      '<ellipse class="hit-ring" cx="294" cy="150" rx="52" ry="22" fill="none" stroke="rgba(110,255,205,.7)" stroke-width="1.6"/>' +
+      '<ellipse class="hit-ring r2" cx="294" cy="150" rx="52" ry="22" fill="none" stroke="rgba(120,225,255,.45)" stroke-width="1"/>' +
+      '<circle class="hit-halo" cx="294" cy="150" r="30" fill="rgba(150,233,255,.12)"/>' +
+      '<g class="hit-nucleus" filter="url(#hitCoreG)">' +
+        '<circle class="hit-pulse" cx="294" cy="150" r="13" fill="#eafaff"/>' +
+        '<circle cx="294" cy="150" r="20" fill="none" stroke="rgba(150,233,255,.8)" stroke-width="1.6"/>' +
+      '</g>' +
+      '<path class="hit-beam" d="M64 150 L336 150" stroke="url(#hitG)" stroke-width="2" stroke-dasharray="6 10"/>' +
+      '<text x="72" y="128" class="hit-mini">PARTICLE BEAM</text>';
+    return svg;
+  }
+
+  // 背景：文件夹查询动画
+  function buildFolderSvg() {
+    var svg = document.createElementNS(SVG_N, 'svg');
+    svg.setAttribute('viewBox', '0 0 400 300');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    var papers = '';
+    for (var i = 0; i < 3; i++) {
+      var r = 6;
+      papers += '<rect class="sim-paper p' + (i + 1) + '" x="' + (178 + i * 18) + '" y="186" width="30" height="38" rx="' + r + '"/>';
+    }
+    svg.innerHTML =
+      '<g class="sim-bg">' +
+        '<rect x="52" y="196" width="296" height="30" rx="6" fill="rgba(140,210,255,.10)" stroke="rgba(140,210,255,.35)"/>' +
+        '<rect x="60" y="98" width="280" height="102" rx="9" fill="rgba(140,210,255,.08)" stroke="rgba(140,210,255,.42)" stroke-width="1.2"/>' +
+        '<path d="M60 128 H340" stroke="rgba(140,210,255,.3)" stroke-width="1"/>' +
+        '<path d="M60 158 H340" stroke="rgba(140,210,255,.22)" stroke-width="1"/>' +
+        '<path d="M176 128 V186" stroke="rgba(140,210,255,.22)" stroke-width="1" stroke-dasharray="4 5"/>' +
+        papers +
+        '<g class="sim-mag" transform="translate(200 0)">' +
+          '<circle cx="0" cy="150" r="17" fill="rgba(120,225,255,.10)" stroke="rgba(150,233,255,.85)" stroke-width="2.4"/>' +
+          '<line x1="12" y1="162" x2="26" y2="176" stroke="rgba(150,233,255,.9)" stroke-width="4" stroke-linecap="round"/>' +
+          '<line class="sim-beam" x1="-17" y1="150" x2="17" y2="150" stroke="rgba(110,255,205,.65)" stroke-width="1.4"/>' +
+        '</g>' +
+      '</g>';
+    return svg;
+  }
+
+  function showWaitLayer(bodyEl, kind, caption) {
+    if (!bodyEl) return;
+    // LC / MS 图：已在播放同种动画则只更新文案、不重建（保证动画连续到图片绘制完成）
+    // sim 图：每次显式调用都重建，确保 startSimCompare() 能重新开始演示
+    if (kind === 'lc' || kind === 'ms') {
+      var cur = bodyEl.querySelector('.wait-layer[data-kind="' + kind + '"]');
+      if (cur && !cur.classList.contains('leaving')) {
+        var capOld = cur.querySelector('.wait-caption');
+        if (caption && capOld && capOld.textContent !== caption) capOld.textContent = caption;
+        return;
+      }
+    } else {
+      // sim：重建前把遗留的同类图层（含正在淡出的）立即移除，避免新旧两层叠在一起
+      Array.prototype.forEach.call(bodyEl.querySelectorAll('.wait-layer[data-kind="sim"]'), function (b) {
+        stopLayerAnim(b);
+        if (b.parentNode) b.parentNode.removeChild(b);
+      });
+    }
+    hideWaitLayer(bodyEl);
+    bodyEl.classList.add('waiting');
+    var box = document.createElement('div');
+    box.className = 'wait-layer';
+    box.setAttribute('data-kind', kind);
+    var art = document.createElement('div');
+    art.className = 'wait-art';
+    if (kind === 'lc') art.appendChild(buildHoseSvg());
+    else if (kind === 'ms') art.appendChild(buildHitSvg());
+    else art.appendChild(buildFolderSvg());
+    box.appendChild(art);
+    if (kind === 'sim') {
+      var cv = document.createElement('canvas');
+      cv.className = 'sim-line';
+      box.appendChild(cv);
+    }
+    var cap = document.createElement('p');
+    cap.className = 'wait-caption';
+    cap.textContent = caption || WAIT_CAPTIONS[kind] || '';
+    box.appendChild(cap);
+    bodyEl.appendChild(box);
+
+    if (kind === 'sim') {
+      box._simW = 0; box._simH = 0; box._simPts = [];
+      sizeSimCanvas(bodyEl);
+      drawSimChart(bodyEl, []);
+      startSimPulse(bodyEl);                         // 持续脉动重绘（红点/百分比呼吸感）
+      if (SIM_COMPARE_DEMO) startSimDemo(bodyEl);    // 演示模式：5 秒确定性动画
+    } else if (kind === 'ms') {
+      startHitAnim(box);
+    } else if (kind === 'lc') {
+      startHoseDot(box);
+    }
+  }
+
+  function hideWaitLayer(bodyEl) {
+    if (!bodyEl) return;
+    bodyEl.classList.remove('waiting');
+    var layers = bodyEl.querySelectorAll('.wait-layer');
+    Array.prototype.forEach.call(layers, function (box) {
+      stopLayerAnim(box);
+      box.classList.add('leaving');
+      setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 420);
+    });
+  }
+
+  // 停止某一图层的全部定时器 / 逐帧循环（页面切走时也会整体调用，保证离开即停）
+  function stopLayerAnim(box) {
+    if (!box) return;
+    if (box._raf) { cancelAnimationFrame(box._raf); box._raf = 0; }
+    if (box._simTimer) { clearInterval(box._simTimer); box._simTimer = 0; }
+    if (box._dotRaf) { cancelAnimationFrame(box._dotRaf); box._dotRaf = 0; }
+    if (box._pulseRaf) { cancelAnimationFrame(box._pulseRaf); box._pulseRaf = 0; }
+  }
+
+  // 页面离开（跳到 saves.html / index.html）时立刻停掉并移除所有等待动画，
+  // 确保切换页面时不受动画影响（含进入 bfcache 后再次返回的情况）
+  function stopAllWaitAnim() {
+    Array.prototype.forEach.call(document.querySelectorAll('.chart-body'), function (bodyEl) {
+      Array.prototype.forEach.call(bodyEl.querySelectorAll('.wait-layer'), function (box) {
+        stopLayerAnim(box);
+        if (box.parentNode) box.parentNode.removeChild(box);
+      });
+      bodyEl.classList.remove('waiting');
+    });
+  }
+  window.addEventListener('pagehide', stopAllWaitAnim);
+  window.addEventListener('beforeunload', stopAllWaitAnim);
+
+  // 让流动光点跟随软管路径端点（沿路径推进，强化左→右流动感）
+  function startHoseDot(box) {
+    var path = box.querySelector('path.hose-liquid');
+    var dot = box.querySelector('.hose-head');
+    if (!path || !dot || !path.getTotalLength) return;
+    var len = path.getTotalLength();
+    var t0 = performance.now();
+    (function step(now) {
+      if (!box.parentNode) { box._dotRaf = 0; return; }
+      var p = ((now - t0) / 1700) % 1;
+      var pt;
+      try { pt = path.getPointAtLength(len * p); } catch (e) { box._dotRaf = 0; return; }
+      dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y);
+      box._dotRaf = requestAnimationFrame(step);
+    })(t0);
+  }
+
+  // 粒子轰击原子核：每颗粒子沿各自轨道飞向核，命中时核爆闪
+  function startHitAnim(box) {
+    var svg = box.querySelector('.wait-art svg');
+    if (!svg) return;
+    var NS = SVG_N, parts = [], flash = 0, t = 0;
+
+    function isHit(p) {
+      var dx = p.x - 294, dy = p.y - 150;
+      return dx * dx + dy * dy <= 16 * 16;
+    }
+    function ensure(spawn) {
+      if (parts.length === 0 && t > 26) return;                 // 补第一批
+      while (parts.length < 9) {
+        var grad = Math.random() < 0.5 ? 0 : 1;                  // 0=激光 1=离子
+        var ang = (Math.random() * 0.56 - 0.28) + (Math.random() - 0.5) * 0.1;
+        parts.push({
+          el: document.createElementNS(NS, grad ? 'circle' : 'rect'),
+          x: 64 - Math.random() * 90, y: 150 + (Math.random() * 8 - 4),
+          vx: 6.2 + Math.random() * 5.6,
+          vy: Math.sin(ang) * (6.2 + Math.random() * 4.6) * (Math.random() < 0.5 ? 1 : -1) * 0.55,
+          r: 2 + Math.random() * 2.6, ion: !!grad, life: 0, dead: false
+        });
+        var p = parts[parts.length - 1];
+        if (p.ion) {
+          p.el.setAttribute('r', p.r); p.el.setAttribute('fill', '#96e9ff');
+          p.el.setAttribute('fill-opacity', '0.92');
+        } else {
+          p.el.setAttribute('width', p.r * 3.4); p.el.setAttribute('height', '2.2');
+          p.el.setAttribute('rx', '1.1'); p.el.setAttribute('fill', '#eafaff');
+        }
+        svg.appendChild(p.el);
+      }
+    }
+    ensure(true);
+
+    (function step() {
+      if (!box.parentNode) { cancelAnimationFrame(box._raf); box._raf = 0; return; }
+      t++;
+      var i, p;
+      for (i = 0; i < parts.length; i++) {
+        p = parts[i];
+        p.x += p.vx; p.y += p.vy; p.vy += (150 - p.y) * 0.006;   // 轻微向轴线靠拢
+        if (isHit(p)) {
+          p.dead = true; flash = 1;
+          if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+          continue;
+        }
+        if (p.x > 400) {
+          p.dead = true;
+          if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+        }
+        if (p.ion) { p.el.setAttribute('cx', p.x.toFixed(1)); p.el.setAttribute('cy', p.y.toFixed(1)); }
+        else { p.el.setAttribute('x', p.x.toFixed(1)); p.el.setAttribute('y', p.y.toFixed(1)); }
+      }
+      parts = parts.filter(function (q) { return !q.dead; });
+      if (flash > 0.001) {
+        var scale = 1 + flash * 0.6;
+        var nuc = box.querySelector('.hit-nucleus');
+        var halo = box.querySelector('.hit-halo');
+        if (nuc) nuc.setAttribute('transform', 'translate(294 150) scale(' + scale.toFixed(3) + ') translate(-294 -150)');
+        if (halo) halo.setAttribute('r', (30 * scale).toFixed(1));
+        if (nuc) nuc.setAttribute('opacity', (0.45 + flash * 0.55).toFixed(2));
+        flash *= 0.86;
+      }
+      ensure();
+      box._raf = requestAnimationFrame(step);
+    })();
+  }
+
+  /* ================================================================
+   *  相似度实时折线图
+   *  —— 后端应在比对过程中多次下发 JSON（见同目录 interfaces.md）：
+   *       LCMS.setSimTimeline({ t: 12.5, similarity: 0.41 })         单个数据点
+   *       LCMS.setSimTimeline({ points: [{t, similarity}, ...] })    批量覆盖
+   *       LCMS.setSimTimeline({ done: true })                        比对完成
+   *     页面据此实时刷新折线；亦可通过 document 事件 'lcms:sim-timeline' 接收。
+   *
+   *  >>> 以下为真实数据接入逻辑，待后端完成、联调时再放开（当前用下方 5 秒演示动画代替）>>> <<<
+   * ------------------------------------------------------------------
+   *   LCMS.setSimTimeline = function (payload) {
+   *     var p = decodePayload(payload) || {};
+   *     if (Array.isArray(p.points)) state.simTimeline = p.points.slice();
+   *     else if (p.t != null && p.similarity != null) {
+   *       state.simTimeline = state.simTimeline.concat([{ t: Number(p.t), similarity: Number(p.similarity) }]);
+   *     }
+   *     drawSimChart(el.chartLibMs, state.simTimeline);
+   *     if (p.done) finishSimCompare(p);
+   *   };
+   * ------------------------------------------------------------------
+   *  <<< 真实数据接入逻辑（待后端完成）<<<
+   * ================================================================ */
+
+  var SIM_COMPARE_DEMO = true;   // true = 演示模式（5 秒确定性动画）；后端就绪后置 false
+  var SIM_DEMO_MS = 5000;        // 演示动画时长：5 秒
+
+  // 画布缓冲区尺寸（DPR 适配）：显示尺寸由 CSS 决定，这里只负责绘图缓冲
+  // 只在首次 / resize 后量取一次尺寸并缓存，避免逐帧读取 clientWidth 触发强制重排
+  function sizeSimCanvas(bodyEl) {
+    var box = bodyEl.querySelector('.wait-layer[data-kind="sim"]');
+    if (!box) return null;
+    var cv = box.querySelector('.sim-line');
+    if (!cv) return null;
+    if (!box._simW) {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = Math.round(cv.clientWidth || box.clientWidth * 0.66 || 300);
+      var h = Math.round(cv.clientHeight || box.clientHeight * 0.58 || 150);
+      if (w < 40 || h < 40) { w = Math.max(w, 240); h = Math.max(h, 96); }
+      box._simW = w; box._simH = h; box._simDpr = dpr;
+    }
+    var pw = Math.round(box._simW * box._simDpr), ph = Math.round(box._simH * box._simDpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    return box;
+  }
+
+  // 以「分析时间 → 相似度」绘制折线（强调上升张力：只看最近窗口 + 自适应纵轴 + 红点标注百分比）
+  function drawSimChart(bodyEl, points, phase) {
+    var box = sizeSimCanvas(bodyEl); if (!box) return null;
+    var cv = box.querySelector('.sim-line');
+    var ctx = cv.getContext('2d');
+    var dpr = box._simDpr || 1, W = box._simW, H = box._simH;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var ph = phase || 0;
+    var padL = 8, padR = 12, padT = 16, padB = 10;
+    var iw = W - padL - padR, ih = H - padT - padB;
+    if (iw <= 10 || ih <= 10) return box;
+
+    var all = (points || []).slice().sort(function (a, b) { return a.t - b.t; });
+    box._simDraw = points || [];               // 供脉动重绘复用
+    var lastVal = all.length ? all[all.length - 1].similarity : 0;
+
+    // 背景网格（无刻度文字，纯氛围）
+    ctx.strokeStyle = 'rgba(120,225,255,.13)'; ctx.lineWidth = 1;
+    for (var g = 0; g <= 3; g++) {
+      var yy = padT + ih * (g / 3);
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + iw, yy); ctx.stroke();
+    }
+    // 上升引导箭头（右上角斜向）
+    ctx.strokeStyle = 'rgba(110,255,205,.22)';
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath(); ctx.moveTo(padL, padT + ih * 0.86); ctx.lineTo(padL + iw * 0.9, padT + ih * 0.16); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (!all.length) return box;
+
+    // 只看最近窗口的点 → 曲线更陡、趋势更强烈（不显示完整折线）
+    var WIN = 12;
+    var pts = all.slice(Math.max(0, all.length - WIN));
+
+    // 纵轴自适应数据范围（留边距）→ 把上升趋势拉满整个高度
+    var sMin = Infinity, sMax = -Infinity;
+    pts.forEach(function (p) { var s = p.similarity; if (s < sMin) sMin = s; if (s > sMax) sMax = s; });
+    var span = sMax - sMin;
+    if (span < 0.06) { sMin -= (0.06 - span) / 2; sMax += (0.06 - span) / 2; span = sMax - sMin; }
+    var lo = Math.max(0, sMin - span * 0.22), hi = Math.min(1, sMax + span * 0.22);
+    if (hi - lo < 0.05) { hi = Math.min(1, lo + 0.05); }
+    var tMin = pts[0].t, tMax = pts[pts.length - 1].t;
+    if (tMax - tMin < 1e-6) tMax = tMin + 1;
+    function X(t) { return padL + iw * (t - tMin) / (tMax - tMin); }
+    function Y(s) { return padT + ih * (1 - (s - lo) / (hi - lo)); }
+
+    // 折线下方渐变面积
+    var area = ctx.createLinearGradient(0, padT, 0, padT + ih);
+    area.addColorStop(0, 'rgba(110,255,205,.5)');
+    area.addColorStop(1, 'rgba(110,255,205,0)');
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0].t), padT + ih);
+    pts.forEach(function (p) { ctx.lineTo(X(p.t), Y(p.similarity)); });
+    ctx.lineTo(X(pts[pts.length - 1].t), padT + ih);
+    ctx.closePath(); ctx.fillStyle = area; ctx.fill();
+
+    // 折线本体（发光）
+    ctx.save();
+    ctx.shadowColor = 'rgba(120,225,255,.95)'; ctx.shadowBlur = 10;
+    ctx.strokeStyle = '#96e9ff'; ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(X(p.t), Y(p.similarity)); else ctx.lineTo(X(p.t), Y(p.similarity)); });
+    ctx.stroke();
+    ctx.restore();
+
+    // 末端：红点 + 上方大号百分比（脉动）
+    var last = pts[pts.length - 1];
+    var lx = X(last.t), ly = Y(last.similarity);
+    var pr = 5 + Math.sin(ph * 3.4) * 1.1;              // 脉动半径
+    ctx.save();
+    ctx.beginPath(); ctx.arc(lx, ly, pr + 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,90,110,.14)'; ctx.fill();
+    ctx.shadowColor = 'rgba(255,80,105,.95)'; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(lx, ly, pr, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff4d67'; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(lx, ly, pr * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.restore();
+
+    // 百分比文字（红点正上方，带描边保证可读）
+    var pct = (lastVal * 100).toFixed(1) + '%';
+    ctx.font = 'bold 15px system-ui,"Segoe UI",sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    var tx = Math.min(lx + 4, W - padR);
+    var ty = Math.max(ly - pr - 7, padT + 12);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(4,14,26,.85)';
+    ctx.strokeText(pct, tx, ty);
+    ctx.fillStyle = '#ff6b81';
+    ctx.shadowColor = 'rgba(255,90,110,.9)'; ctx.shadowBlur = 10;
+    ctx.fillText(pct, tx, ty);
+    ctx.shadowBlur = 0;
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    return box;
+  }
+
+  // 持续脉动：让红点与百分比有呼吸感（与数据更新解耦）
+  function startSimPulse(bodyEl) {
+    var box = bodyEl.querySelector('.wait-layer[data-kind="sim"]');
+    if (!box) return;
+    (function loop(now) {
+      if (!box.parentNode) { box._pulseRaf = 0; return; }
+      if (box._simDraw && box._simDraw.length) drawSimChart(bodyEl, box._simDraw, now / 1000);
+      box._pulseRaf = requestAnimationFrame(loop);
+    })(performance.now());
+  }
+
+  function _simRawPoints(pts) {
+    if (!pts || pts.length < 2) return pts || [];
+    var out = [], prev = null;
+    pts.forEach(function (p) {
+      if (prev) out.push({ t: (prev.t + p.t) / 2, similarity: (prev.similarity + p.similarity) / 2 });
+      out.push(p); prev = p;
+    });
+    return out;
+  }
+
+  // 平滑重绘（插值出中间点，允许曲线自身平滑；不做时间轴平滑以免丢失「实时」感）
+  function redrawSimChart(bodyEl, target) {
+    var box = bodyEl.querySelector('.wait-layer[data-kind="sim"]');
+    if (!box || box._simRaf) return;
+    var start = box._simPts ? box._simPts.slice() : [];
+    var t0 = performance.now(), DUR = 460;
+    (function step(now) {
+      if (!box.parentNode) { box._simRaf = 0; return; }
+      var k = Math.min(1, (now - t0) / DUR);
+      var e = 1 - Math.pow(1 - k, 3);
+      var cur = [];
+      for (var i = 0; i < target.length; i++) {
+        var a = Math.min(i, start.length - 1);
+        var s0 = start.length ? start[a].similarity : target[i].similarity;
+        cur.push({ t: target[i].t, similarity: s0 + (target[i].similarity - s0) * e });
+      }
+      box._simPts = cur;
+      drawSimChart(bodyEl, _simRawPoints(cur));
+      if (k < 1) box._simRaf = requestAnimationFrame(step);
+      else { box._simRaf = 0; box._simPts = target; }
+    })();
+  }
+
+  // 待后端就绪后：由后端下发「比对完成」信号时收尾
+  function finishSimCompare(p) {
+    var bodyEl = el.chartLibMs;
+    if (!bodyEl) return;
+    if (p && Array.isArray(p.points)) drawSimChart(bodyEl, p.points);
+    var cap = bodyEl.querySelector('.wait-layer[data-kind="sim"] .wait-caption');
+    if (cap) { cap.textContent = '比对完成 · 已生成原始质谱图'; cap.classList.add('sim-confirm'); }
+    setTimeout(function () { hideWaitLayer(bodyEl); }, 900);
+  }
+
+  // 演示动画：5 秒确定性绘制（后端相似度接口未就绪时使用）
+  function startSimDemo(bodyEl) {
+    var box = bodyEl.querySelector('.wait-layer[data-kind="sim"]');
+    if (!box) return;
+    var steps = 32, i = 0;
+    function tick() {
+      if (!box.parentNode || box._simTimer !== timer) return;
+      var k = (i + 1) / steps;
+      var t = Math.round(k * 26) / 2 + 0.5;                        // 0.5 → 13.5 s
+      var s = 0.08 + 0.86 * (1 - Math.exp(-3.1 * k)) * (1 - 0.07 * Math.sin(k * 15));
+      s += (Math.random() - 0.5) * 0.018;
+      s = Math.max(0.02, Math.min(0.985, s));
+      box._simPts = (box._simPts || []).concat([{ t: t, similarity: s }]);
+      drawSimChart(bodyEl, _simRawPoints(box._simPts));
+      i++;
+      if (i >= steps) {
+        clearInterval(timer);
+        box._simTimer = 0;
+        var cap = box.querySelector('.wait-caption');
+        if (cap) { cap.textContent = '相似度比对完成'; cap.classList.add('sim-confirm'); }
+        setTimeout(function () { hideWaitLayer(bodyEl); }, 700);
+      }
+    }
+    box._simPts = [];
+    drawSimChart(bodyEl, []);
+    var timer = setInterval(tick, SIM_DEMO_MS / steps);
+    box._simTimer = timer;
+  }
+
+  /* ================================================================
+   *  预留接口 SimCompare / setSimTimeline（相似度实时折线图）
+   *  由后端多次下发数据点 → 页面实时绘制（详见 interfaces.md）
+   *  建议端点：GET /api/sim-timeline?uuid=<uuid>&scope=me
+   * ================================================================ */
+  function startSimCompare(opt) {
+    opt = opt || {};
+    showWaitLayer(el.chartLibMs, 'sim', opt.caption || WAIT_CAPTIONS.sim);
+  }
+  function stopSimCompare() { hideWaitLayer(el.chartLibMs); }
+  function setSimTimeline(payload) {
+    var p = decodePayload(payload);
+    if (!p) return false;
+    state.simTimeline = state.simTimeline || [];
+    if (Array.isArray(p.points)) state.simTimeline = p.points.slice();
+    else if (p.t != null && p.similarity != null) {
+      state.simTimeline = state.simTimeline.concat([{ t: Number(p.t), similarity: Number(p.similarity) }]);
+    }
+    var box = el.chartLibMs.querySelector('.wait-layer[data-kind="sim"]');
+    if (box) { if (box._simTimer) { clearInterval(box._simTimer); box._simTimer = 0; } redrawSimChart(el.chartLibMs, state.simTimeline); }
+    else drawSimChart(el.chartLibMs, state.simTimeline);
+    if (p.done) finishSimCompare(p);
+    return true;
+  }
+
+  // 真实数据接入逻辑（当前已按演示需要注释停用；联调时放开并置 SIM_COMPARE_DEMO = false）
+  /* === 真实数据接入（注释停用） ===
+  function pollSimTimeline(uuid) {
+    return fetch('/api/sim-timeline?uuid=' + encodeURIComponent(uuid) + '&scope=me')
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r && r.code === 0) setSimTimeline(r.data); })
+      .catch(function (e) { console.warn('[LCMS] setSimTimeline 预留接口未就绪：', e && e.message); });
+  }
+  === 真实数据接入（注释停用） === */
 
   function _getEntryByUuid(uuid) {
     if (!uuid || !state.rawUploaded) return null;
@@ -1500,10 +2749,12 @@
     if (!uuid) {
       clearChart(el.chartRawLc);
       clearChart(el.chartRawMs);
+      stopSimCompare();
       el.selectRtRaw.innerHTML = '<option value="">等待数据…</option>';
       el.selectRtRaw.disabled = true;
       setSimMeterValue(el.simMeterRaw, null);
       setRawDisplayMode('LC_MS');
+      refreshAddLibEntry();
       return Promise.resolve();
     }
     var entry = _getEntryByUuid(uuid);
@@ -1516,18 +2767,21 @@
       var msSrc = '/api/plot/ms?uuid=' + encodeURIComponent(uuid)
         + '&scope=me'
         + '&_=' + encodeURIComponent(String(Date.now()));
-      showChartImage(el.chartRawMs, msSrc);
+      showChartImage(el.chartRawMs, msSrc, 'ms');   // 等待动画：粒子轰击原子核
       clearChart(el.chartRawLc);
       el.selectRtRaw.innerHTML = '<option value="">纯质谱无保留时间</option>';
       el.selectRtRaw.disabled = true;
       state.raw = { type_category: 'MS', peaks: [] };
       setSimMeterValue(el.simMeterRaw, null);
       setUploadStatus('ok', '已加载纯质谱图');
+      refreshAddLibEntry();
       return Promise.resolve();
     }
 
     setRawDisplayMode('LC_MS');
     setUploadStatus('ing', '分析中… 请稍候（mzML 越大耗时越长）');
+    showWaitLayer(el.chartRawLc, 'lc');   // 等待动画：倒 Ω 软管 · 液体左→右流动
+    stopSimCompare();
     var url = '/api/analyze/?uuid=' + encodeURIComponent(uuid) + '&scope=me';
     return fetch(url, { method: 'GET' })
       .then(function (resp) { return resp.json(); })
@@ -1544,8 +2798,9 @@
           var msSrc2 = '/api/plot/ms?uuid=' + encodeURIComponent(uuid)
             + '&scope=me'
             + '&_=' + encodeURIComponent(String(Date.now()));
-          showChartImage(el.chartRawMs, msSrc2);
+          showChartImage(el.chartRawMs, msSrc2, 'ms');
           setUploadStatus('ok', '已加载纯质谱图');
+          refreshAddLibEntry();
           return;
         }
         if (typeof LCMS.setRawData === 'function') LCMS.setRawData(data);   // 预留接口
@@ -1554,6 +2809,7 @@
         showChartImage(el.chartRawLc, lcSrc + '&_=' + encodeURIComponent(String((data.peaks || []).length)));
         setSimMeterValue(el.simMeterRaw, null);
         clearChart(el.chartRawMs);
+        startSimCompare();   // 相似度比对：文件夹查询动画 + 实时折线图（当前为 5 秒演示）
         if (data.peaks && data.peaks.length > 0) {
           var first = data.peaks[0];
           el.selectRtRaw.value = String(first.peak_ms1_index);
@@ -1562,16 +2818,19 @@
             + '&scope=me'
             + '&peak_n=' + encodeURIComponent(String(first.n))
             + '&peak_ms1_index=' + encodeURIComponent(String(first.peak_ms1_index));
-          showChartImage(el.chartRawMs, msSrc + '&_=' + encodeURIComponent(String(first.n)));
+          showChartImage(el.chartRawMs, msSrc + '&_=' + encodeURIComponent(String(first.n)), 'ms');
           setUploadStatus('ok', '分析完成：共检测到 ' + data.peaks.length + ' 个液相色谱峰，默认显示第 1 个');
         } else {
           setUploadStatus('ok', '分析完成：未检测到显著液相色谱峰（可尝试调低 peak_window_size）');
         }
+        refreshAddLibEntry();   // 分析完成后刷新“加入指定质谱库”可用状态
       })
       .catch(function (err) {
         setUploadStatus('err', '分析失败：' + err.message);
         clearChart(el.chartRawLc);
         clearChart(el.chartRawMs);
+        stopSimCompare();
+        refreshAddLibEntry();
       });
   }
 
@@ -1609,7 +2868,7 @@
       + '&peak_ms1_index=' + encodeURIComponent(idx);
     if (n) msSrc += '&peak_n=' + encodeURIComponent(String(n));
     msSrc += '&_=' + encodeURIComponent(String(Date.now()));
-    showChartImage(el.chartRawMs, msSrc);
+    showChartImage(el.chartRawMs, msSrc, 'ms');   // 切换质谱：同样是粒子轰击原子核动画
   });
 
   // 页面初始化：
@@ -1639,6 +2898,12 @@
         renderRegion('raw', state.raw);
       }
       if (state.ml) renderRegion('ml', state.ml);
+      // 上传图片：宽度变化后重算自适应高度（缩放中会自行跳过）
+      fitChartHeight(el.chartRawLc);
+      fitChartHeight(el.chartRawMs);
+      // 相似度比对折线：宽度变化后按新尺寸重绘
+      var simBox = el.chartLibMs.querySelector('.wait-layer[data-kind="sim"]');
+      if (simBox) { simBox._simW = 0; drawSimChart(el.chartLibMs, simBox._simPts ? _simRawPoints(simBox._simPts) : []); }
     }, 180);
   });
 

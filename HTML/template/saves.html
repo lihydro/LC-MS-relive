@@ -140,7 +140,7 @@
   }
   @keyframes riseIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
-  .lib-switch { display: flex; gap: 10px; flex: none; }
+  .lib-switch { display: flex; gap: 10px; flex: none; flex-wrap: wrap; }
   .lib-opt {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 12px 22px;
@@ -356,6 +356,82 @@
   .chart-state .spin { border-color: rgba(0,0,0,.15); border-top-color: #1f6fa8; }
   .chart-state.error { color: #c0334a; }
 
+  /* ============ 二级菜单（选定谱库后的操作：导入本地文件 / 谱库管理） ============ */
+  .lib-opt .lib-badge {
+    font-size: 9px; letter-spacing: .14em; text-indent: .14em;
+    color: currentColor; opacity: .62;
+    border: 1px solid currentColor; border-radius: 999px;
+    padding: 1px 6px;
+  }
+  .lib-submenu {
+    flex: 0 0 100%;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding-top: 12px; margin-top: 2px;
+    border-top: 1px dashed rgba(95,205,255,.18);
+  }
+  .lib-submenu .sub-label { font-size: 11px; letter-spacing: .12em; color: rgba(130,200,235,.55); margin-right: 2px; }
+  .lib-submenu .sub-hint { font-size: 11px; letter-spacing: .06em; color: rgba(130,200,235,.4); }
+  .sub-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 15px; border-radius: 999px;
+    border: 1px solid rgba(95,205,255,.32);
+    background: rgba(8,26,44,.6);
+    color: rgba(216,243,255,.8);
+    font-size: 12px; font-family: inherit; letter-spacing: .06em;
+    cursor: pointer; transition: all .22s cubic-bezier(.2,.7,.3,1);
+  }
+  .sub-btn:hover:not(:disabled) {
+    border-color: rgba(111,216,255,.78); color: #eafaff;
+    box-shadow: 0 0 14px rgba(70,190,255,.32); transform: translateY(-1px);
+  }
+  .sub-btn.accent { border-color: rgba(110,255,205,.45); color: #cffdf0; }
+  .sub-btn.accent:hover:not(:disabled) { border-color: #6effcd; box-shadow: 0 0 14px rgba(110,255,205,.35); }
+  .sub-btn.danger:hover:not(:disabled) { border-color: #ff8fa0; color: #ffd7de; box-shadow: 0 0 14px rgba(255,110,130,.32); }
+  .sub-btn:disabled { opacity: .32; cursor: not-allowed; }
+
+  /* ============ 谱库管理弹窗（新建 / 重命名 / 删除） ============ */
+  .lib-modal { width: min(520px, 100%); }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field .f-label { font-size: 11px; letter-spacing: .12em; color: rgba(130,200,235,.6); }
+  .field input {
+    padding: 12px 16px; border-radius: 12px;
+    border: 1px solid rgba(95,205,255,.35);
+    background: rgba(8,26,44,.85); color: #d8f3ff;
+    font-size: 15px; font-family: inherit; letter-spacing: .04em; outline: none;
+    transition: border-color .25s, box-shadow .25s;
+  }
+  .field input:focus { border-color: #6fd8ff; box-shadow: 0 0 16px rgba(70,190,255,.28); }
+  .dialog-text { font-size: 14px; line-height: 1.75; color: #d8f3ff; letter-spacing: .04em; }
+  .dialog-text b { color: #96e9ff; }
+  .dialog-warn { margin-top: 10px; font-size: 12px; letter-spacing: .06em; color: #ff9aa8; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 0 22px 20px; }
+  .modal-actions .btn { padding: 9px 20px; font-size: 12px; }
+  .modal-actions .btn.danger {
+    color: #ffd7de; border-color: rgba(255,140,160,.5);
+    background: linear-gradient(180deg, rgba(122,28,48,.6), rgba(70,16,30,.6));
+  }
+  .modal-actions .btn.danger:hover { border-color: #ff8fa0; box-shadow: 0 0 16px rgba(255,110,130,.35); }
+
+  /* ============ 轻提示 toast ============ */
+  .save-toast {
+    position: fixed; left: 50%; bottom: 34px; z-index: 200;
+    transform: translate(-50%, 18px);
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 22px; border-radius: 999px;
+    border: 1px solid rgba(95,205,255,.4);
+    background: linear-gradient(180deg, rgba(16,52,84,.96), rgba(7,22,40,.96));
+    color: #eafaff; font-size: 13px; letter-spacing: .08em;
+    box-shadow: 0 14px 40px rgba(0,0,0,.5), 0 0 24px rgba(70,190,255,.22);
+    opacity: 0; pointer-events: none;
+    transition: opacity .28s ease, transform .28s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .save-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .save-toast .t-ico { width: 8px; height: 8px; border-radius: 50%; background: #96e9ff; box-shadow: 0 0 10px #96e9ff; }
+  .save-toast.ok { border-color: rgba(110,255,205,.5); box-shadow: 0 14px 40px rgba(0,0,0,.5), 0 0 24px rgba(110,255,205,.28); }
+  .save-toast.ok .t-ico { background: #6effcd; box-shadow: 0 0 10px #6effcd; }
+  .save-toast.warn { border-color: rgba(255,170,120,.55); }
+  .save-toast.warn .t-ico { background: #ffb27a; box-shadow: 0 0 10px #ffb27a; }
+
   /* ============ 响应式 ============ */
   @media (max-width: 720px) {
     .topbar { padding: 10px 14px; }
@@ -399,6 +475,11 @@
         <span class="dot"></span>单质谱谱库
       </button>
     </div>
+    <!-- 二级菜单：随所（已确定的）谱库而变 —— 导入本地文件 / 谱库管理 -->
+    <div class="lib-submenu" id="libSubmenu"></div>
+    <!-- 本地文件选择器（供"导入本地文件"触发） -->
+    <input type="file" id="importFileInput" multiple hidden
+           accept=".mzML,.mzXML,.mzlc,.raw,.csv,.parquet,.json,.txt,.mgf,.ms">
     <!-- 搜索框 -->
     <div class="search-row">
       <input type="text" class="search-input" id="searchInput"
@@ -457,6 +538,33 @@
   </div>
 </div>
 
+<!-- ==================== 谱库管理弹窗（新建 / 重命名 / 删除） ==================== -->
+<div class="modal-overlay" id="libModal" hidden>
+  <div class="modal lib-modal" role="dialog" aria-modal="true" aria-labelledby="libModalTitle">
+    <div class="modal-head">
+      <div>
+        <span class="modal-tag">LIBRARY MANAGER · 谱库管理</span>
+        <h3 id="libModalTitle">新建谱库</h3>
+      </div>
+      <button type="button" class="modal-close" id="libModalClose" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="field" id="libNameField">
+        <span class="f-label">谱库名称</span>
+        <input type="text" id="libNameInput" maxlength="24" autocomplete="off" placeholder="例如：黄酮类标准品谱库">
+      </div>
+      <div class="dialog-text" id="libDialogText" hidden></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="libModalCancel">取消</button>
+      <button type="button" class="btn primary" id="libModalOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 轻提示（导入 / 建库 / 更名 / 删除的结果反馈） -->
+<div class="save-toast" id="toast"><span class="t-ico"></span><span id="toastMsg"></span></div>
+
 <script>
 (function () {
   'use strict';
@@ -468,16 +576,32 @@
    *    GET  /api/library/list?type=ass|bitch&keyword=xxx   查询/搜索谱库
    *    POST /api/library/detail   { type, id }              双击行获取详细质谱
    *
+   *  预留 HTTP 接口（后端尚未实现，前端已按下列结构写好渲染逻辑，
+   *  目前由前端本地库/本地条目先兜住，放开代码中注释即可接入）：
+   *    POST /api/library/import   multipart: type, files[]  选定谱库后导入本地文件
+   *    POST /api/library/create   { label }                 新建谱库
+   *    POST /api/library/rename   { type, label }           重命名谱库
+   *    POST /api/library/delete   { type }                  删除谱库（内置两库禁止）
+   *
    *  window.SAVES 数据注入 / 控制接口：
-   *    SAVES.setLibraryType('ass'|'bitch')   切换谱库（自动重新查询）
+   *    SAVES.setLibraryType(type)            切换谱库（自动重新查询）
    *    SAVES.search(keyword?)                触发查询
    *    SAVES.setList(payload)                直接渲染列表（对象或 base64(JSON)）
    *    SAVES.setDetail(payload)              打开弹窗并绘制详细质谱
    *    SAVES.closeDetail()                   关闭弹窗
+   *    SAVES.libraries()                     读取当前谱库列表（含 builtin 标记）
+   *    SAVES.importFiles(fileList)           向当前谱库导入本地文件
+   *    SAVES.createLibrary(label)            新建谱库并选中
+   *    SAVES.renameLibrary(label)            重命名当前谱库（内置库无效）
+   *    SAVES.deleteLibrary(type?)            删除指定/当前谱库（内置库无效）
    *
    *  回调（赋值覆盖，亦派发同名 DOM CustomEvent 于 document）：
    *    SAVES.onQuery({type, keyword})        发起列表查询时
    *    SAVES.onSelect({type, ...entry})      双击某条质谱时
+   *    SAVES.onImportFile({type, library, files})      导入本地文件时
+   *    SAVES.onCreateLibrary({type, label})            新建谱库时
+   *    SAVES.onRenameLibrary({type, label, oldLabel})  重命名谱库时
+   *    SAVES.onDeleteLibrary({type, label})            删除谱库时
    * ================================================================ */
 
   var $ = function (id) { return document.getElementById(id); };
@@ -490,8 +614,335 @@
     detailCanvas: $('detailCanvas'), detailChartState: $('detailChartState')
   };
 
-  var LIB_LABELS = { ass: 'LC-GC谱库', bitch: '单质谱谱库' };
-  var state = { type: 'ass', keyword: '', detail: null };
+  /* ================================================================
+   *  谱库数据模型
+   *   - 内置两库（LC-GC谱库 / 单质谱谱库）受保护：不可重命名、不可删除
+   *   - 其余为用户自建库，可新建 / 重命名 / 删除（localStorage 持久化）
+   *   - 本地导入的条目按库分开存放，与后端列表合并渲染
+   * ================================================================ */
+  var BUILTIN_LIBS = [
+    { type: 'ass', label: 'LC-GC谱库', builtin: true },
+    { type: 'bitch', label: '单质谱谱库', builtin: true }
+  ];
+  var LIB_STORE_KEY = 'lcms.libs.v1';        // 自建谱库持久化
+  var ITEM_STORE_KEY = 'lcms.libItems.v1';   // 本地导入条目元数据持久化
+  var LIBS = [];                             // 运行时谱库列表（内置 + 自建）
+  var localItems = {};                       // { type: [ {id,name,file,size,...}, ... ] }
+  var state = { type: 'ass', keyword: '', detail: null, rows: [] };
+
+  /* ---------------- 持久化 ---------------- */
+  function loadJson(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function saveJson(key, val) {
+    try { window.localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 隐私模式等，忽略 */ }
+  }
+  function saveLibs() {
+    saveJson(LIB_STORE_KEY, LIBS.filter(function (l) { return !l.builtin; })
+      .map(function (l) { return { type: l.type, label: l.label }; }));
+  }
+  function saveLocalItems() { saveJson(ITEM_STORE_KEY, localItems); }
+
+  function initLibs() {
+    LIBS = BUILTIN_LIBS.map(function (b) {
+      return { type: b.type, label: b.label, builtin: true };
+    });
+    loadJson(LIB_STORE_KEY, []).forEach(function (l) {
+      if (!l || !l.type || isBuiltinType(l.type) || findLib(l.type)) return;
+      LIBS.push({ type: l.type, label: String(l.label || l.type).slice(0, 24), builtin: false });
+    });
+    var saved = loadJson(ITEM_STORE_KEY, {});
+    localItems = (saved && typeof saved === 'object' && !Array.isArray(saved)) ? saved : {};
+    // 丢弃已不存在谱库的残留条目
+    Object.keys(localItems).forEach(function (t) {
+      if (!findLib(t)) delete localItems[t];
+    });
+    if (!findLib(state.type)) state.type = LIBS[0].type;
+  }
+
+  function findLib(type) {
+    for (var i = 0; i < LIBS.length; i++) if (LIBS[i].type === type) return LIBS[i];
+    return null;
+  }
+  function isBuiltinType(type) {
+    for (var i = 0; i < BUILTIN_LIBS.length; i++) if (BUILTIN_LIBS[i].type === type) return true;
+    return false;
+  }
+  function libLabel(type) { var l = findLib(type); return l ? l.label : type; }
+  function newLibType() { return 'lib' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  /* ---------------- 轻提示 ---------------- */
+  var toastTimer = null;
+  function toast(msg, kind) {
+    var t = $('toast'), m = $('toastMsg');
+    if (!t || !m) return;
+    m.textContent = msg;
+    t.className = 'save-toast show' + (kind === 'ok' ? ' ok' : (kind === 'warn' ? ' warn' : ''));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------------- 谱库选框 + 二级菜单 ---------------- */
+  function renderLibSwitch() {
+    var wrap = document.querySelector('.lib-switch');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    LIBS.forEach(function (l) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lib-opt' + (l.type === state.type ? ' active' : '');
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', l.type === state.type ? 'true' : 'false');
+      b.dataset.type = l.type;
+      var dot = document.createElement('span');
+      dot.className = 'dot';
+      b.appendChild(dot);
+      b.appendChild(document.createTextNode(l.label));
+      if (l.builtin) {
+        var badge = document.createElement('span');
+        badge.className = 'lib-badge';
+        badge.textContent = '内置';
+        b.appendChild(badge);
+      }
+      b.addEventListener('click', function () { setActiveLib(l.type); });
+      wrap.appendChild(b);
+    });
+  }
+
+  /** 二级菜单：随"已确定的谱库"变化 —— 导入本地文件 + 谱库增删改 */
+  function renderSubmenu() {
+    var box = $('libSubmenu');
+    if (!box) return;
+    box.innerHTML = '';
+    var lib = findLib(state.type);
+    if (!lib) return;
+    var builtin = !!lib.builtin;
+
+    var lab = document.createElement('span');
+    lab.className = 'sub-label';
+    lab.textContent = '当前谱库：' + lib.label;
+    box.appendChild(lab);
+
+    box.appendChild(subBtn('导入本地文件', 'accent', function () { pickLocalFiles(); }));
+
+    box.appendChild(subBtn('新建谱库', '', function () { openLibDialog('create'); }));
+
+    var rn = subBtn('重命名', '', function () { openLibDialog('rename'); });
+    var dl = subBtn('删除', 'danger', function () { openLibDialog('delete'); });
+    if (builtin) {
+      rn.disabled = true; rn.title = '内置谱库不可重命名';
+      dl.disabled = true; dl.title = '内置谱库不可删除';
+    }
+    box.appendChild(rn);
+    box.appendChild(dl);
+
+    if (builtin) {
+      var hint = document.createElement('span');
+      hint.className = 'sub-hint';
+      hint.textContent = '（内置谱库受保护）';
+      box.appendChild(hint);
+    }
+  }
+  function subBtn(text, cls, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sub-btn' + (cls ? ' ' + cls : '');
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  /** 确定（切换）当前谱库 */
+  function setActiveLib(type) {
+    if (!findLib(type)) return;
+    state.type = type;
+    Array.prototype.forEach.call(document.querySelectorAll('.lib-opt'), function (o) {
+      var on = (o.dataset.type === type);
+      o.classList.toggle('active', on);
+      o.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    renderSubmenu();
+    runQuery(type, state.keyword);
+  }
+
+  /* ---------------- 1) 导入本地文件到当前谱库 ---------------- */
+  function pickLocalFiles() {
+    var inp = $('importFileInput');
+    if (!inp) return;
+    inp.value = '';           // 允许重复选择同一个文件
+    inp.click();
+  }
+
+  function importLocalFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    var type = state.type;
+    var now = Date.now();
+    var added = files.map(function (f, i) {
+      return {
+        id: 'L' + (now + i),
+        name: baseName(f.name),
+        file: f.name,
+        size: fmtSize(f.size),
+        source: '本地导入',
+        imported_at: new Date(now + i).toLocaleString('zh-CN', { hour12: false })
+      };
+    });
+    localItems[type] = (localItems[type] || []).concat(added);
+    saveLocalItems();
+    renderRows(state.rows.concat(localItems[type]));
+    toast('已导入 ' + added.length + ' 个文件到「' + libLabel(type) + '」', 'ok');
+
+    var detail = {
+      type: type,
+      library: libLabel(type),
+      count: added.length,
+      files: added.map(function (a) { return { name: a.file, size: a.size }; })
+    };
+    emit('saves:import-file', detail);
+    if (typeof SAVES.onImportFile === 'function') SAVES.onImportFile(detail);
+
+    /* ---- 预留后端接口（后端尚未实现，故当前不发起真实请求）----
+     * POST /api/library/import   multipart/form-data
+     *   type=<谱库 type>  files=<File...>
+     * 返回: { code:0, message:'ok', data:{ items:[ {id,name,...}, ... ] } }
+     * 接入方式：放开下面注释即可（返回结构已与上方渲染逻辑一致）。
+     *
+     * var fd = new FormData();
+     * fd.append('type', type);
+     * files.forEach(function (f) { fd.append('files', f, f.name); });
+     * fetch('/api/library/import', { method: 'POST', body: fd })
+     *   .then(function (r) { return r.json(); })
+     *   .then(function (d) {
+     *     var items = extractItems(d);
+     *     if (items.length) { localItems[type] = items; saveLocalItems(); renderRows(state.rows.concat(items)); }
+     *   })
+     *   .catch(function (err) { toast('导入失败：' + err.message, 'warn'); });
+     */
+  }
+
+  function baseName(n) {
+    var s = String(n || '');
+    var i = s.lastIndexOf('.');
+    return i > 0 ? s.slice(0, i) : s;
+  }
+  function fmtSize(bytes) {
+    var n = Number(bytes);
+    if (!isFinite(n) || n <= 0) return '—';
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(2) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  /** 本地导入的条目 id 集合（渲染时用于打标，双击时给提示） */
+  function localIdSet(type) {
+    var s = {}, arr = localItems[type] || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id != null) s[String(arr[i].id)] = 1;
+    return s;
+  }
+
+  /* ---------------- 2) 谱库增删改（内置两库受保护） ---------------- */
+  var libDialogMode = 'create';
+
+  function openLibDialog(mode) {
+    var lib = findLib(state.type);
+    if ((mode === 'rename' || mode === 'delete') && (!lib || lib.builtin)) return;  // 内置库直接拒绝
+    libDialogMode = mode;
+
+    var mid = $('libModal'), title = $('libModalTitle'), field = $('libNameField'),
+        txt = $('libDialogText'), inp = $('libNameInput'), ok = $('libModalOk');
+    if (!mid) return;
+
+    title.textContent = { create: '新建谱库', rename: '重命名谱库', delete: '删除谱库' }[mode];
+    var danger = (mode === 'delete');
+    ok.classList.toggle('danger', danger);
+    ok.textContent = danger ? '确认删除' : '确定';
+    ok.classList.toggle('primary', !danger);
+
+    if (mode === 'create') {
+      field.hidden = false; txt.hidden = true;
+      inp.value = ''; inp.placeholder = '例如：黄酮类标准品谱库';
+    } else if (mode === 'rename') {
+      field.hidden = false; txt.hidden = true;
+      inp.value = lib.label; inp.placeholder = '新的谱库名称';
+    } else {
+      field.hidden = true; txt.hidden = false;
+      txt.innerHTML = '确认删除谱库 <b>' + escapeHtml(lib.label) + '</b> ？' +
+        '<div class="dialog-warn">该谱库及其中的本地导入条目将一并移除，操作不可撤销。</div>';
+    }
+
+    mid.hidden = false;
+    mid.classList.add('show');
+    if (!field.hidden) setTimeout(function () { inp.focus(); inp.select(); }, 60);
+  }
+
+  function closeLibDialog() {
+    var mid = $('libModal');
+    if (!mid) return;
+    mid.classList.remove('show');
+    mid.hidden = true;
+  }
+
+  /** 执行删除：内置库受保护，一并清除该库的本地导入条目 */
+  function deleteLib(lib) {
+    if (!lib || lib.builtin) { closeLibDialog(); return; }
+    var gone = { type: lib.type, label: lib.label };
+    var wasActive = (state.type === lib.type);
+    LIBS = LIBS.filter(function (l) { return l.type !== gone.type; });
+    delete localItems[gone.type];
+    saveLibs(); saveLocalItems();
+    closeLibDialog();
+    renderLibSwitch();
+    if (wasActive) setActiveLib(LIBS[0].type);
+    else renderSubmenu();
+    emit('saves:delete-library', gone);
+    if (typeof SAVES.onDeleteLibrary === 'function') SAVES.onDeleteLibrary(gone);
+    toast('已删除谱库「' + gone.label + '」', 'warn');
+  }
+
+  function submitLibDialog() {
+    var lib = findLib(state.type);
+    var mid = $('libModal');
+
+    if (libDialogMode === 'delete') { deleteLib(lib); return; }
+
+    var name = ($('libNameInput').value || '').trim().slice(0, 24);
+    if (!name) { toast('谱库名称不能为空', 'warn'); $('libNameInput').focus(); return; }
+    var dup = LIBS.some(function (l) {
+      return l.label === name && (libDialogMode === 'create' || l.type !== state.type);
+    });
+    if (dup) { toast('已存在同名谱库', 'warn'); $('libNameInput').focus(); return; }
+
+    if (libDialogMode === 'create') {
+      var t = newLibType();
+      LIBS.push({ type: t, label: name, builtin: false });
+      saveLibs();
+      closeLibDialog();
+      renderLibSwitch();
+      setActiveLib(t);
+      emit('saves:create-library', { type: t, label: name });
+      if (typeof SAVES.onCreateLibrary === 'function') SAVES.onCreateLibrary({ type: t, label: name });
+      toast('已新建谱库「' + name + '」', 'ok');
+      return;
+    }
+
+    // rename（内置库在 openLibDialog 已拦截，这里再兜一层）
+    if (!lib || lib.builtin) { closeLibDialog(); return; }
+    var oldLabel = lib.label;
+    lib.label = name;
+    saveLibs();
+    closeLibDialog();
+    renderLibSwitch();
+    renderSubmenu();
+    el.libTag.textContent = name;
+    var rn = { type: lib.type, label: name, oldLabel: oldLabel };
+    emit('saves:rename-library', rn);
+    if (typeof SAVES.onRenameLibrary === 'function') SAVES.onRenameLibrary(rn);
+    toast('已重命名为「' + name + '」', 'ok');
+  }
 
   /* ---------------- 工具 ---------------- */
   function decodePayload(p) {
@@ -590,7 +1041,8 @@
     adduct: '加合离子', rt: '保留时间/min',
     ion_mode: '离子模式', ionmode: '离子模式',
     collision_energy: '碰撞能量', collisionenergy: '碰撞能量',
-    cas: 'CAS 号', source: '来源库'
+    cas: 'CAS 号', source: '来源库',
+    file: '文件名', size: '文件大小', imported_at: '导入时间'
   };
   function cellText(v) {
     if (v == null) return '';
@@ -637,6 +1089,7 @@
     }
 
     var cols = buildColumns(rows);
+    var localSet = localIdSet(state.type);   // 本地导入条目标记（双击时给提示）
 
     var trh = document.createElement('tr');
     cols.forEach(function (c) {
@@ -658,6 +1111,7 @@
         tr.appendChild(td);
       });
       tr._data = row;
+      tr._local = !!(row && row.id != null && localSet[String(row.id)]);
       el.libBody.appendChild(tr);
     });
 
@@ -697,9 +1151,17 @@
   }
 
   /* ---------------- 查询（GET /api/library/list） ---------------- */
+  /** 合并"后端列表 + 该库本地导入条目"渲染；无后端数据但有本地条目时仍展示本地条目 */
+  function renderMerged(type, apiItems) {
+    var rows = (apiItems || []).concat(localItems[type] || []);
+    if (!rows.length) return false;
+    renderRows(rows);
+    return true;
+  }
+
   function runQuery(type, keyword) {
     state.type = type; state.keyword = keyword || '';
-    el.libTag.textContent = LIB_LABELS[type] || type;
+    el.libTag.textContent = libLabel(type);
 
     emit('saves:query', { type: type, keyword: state.keyword });
     if (typeof SAVES.onQuery === 'function') SAVES.onQuery({ type: type, keyword: state.keyword });
@@ -714,14 +1176,22 @@
       })
       .then(function (r) {
         if (!r.ok) {
-          var msg = (r.data && r.data.detail) ? r.data.detail : ('HTTP ' + r.status);
-          showListState('error', '谱库数据加载失败', String(msg));
+          state.rows = [];
+          if (!renderMerged(type, [])) {
+            var msg = (r.data && r.data.detail) ? r.data.detail : ('HTTP ' + r.status);
+            showListState('error', '谱库数据加载失败', String(msg));
+          }
           return;
         }
-        renderRows(extractItems(r.data));
+        var items = extractItems(r.data);
+        state.rows = items;
+        renderMerged(type, items);
       })
       .catch(function (err) {
-        showListState('error', '谱库数据加载失败', '请求错误：' + err.message);
+        state.rows = [];
+        if (!renderMerged(type, [])) {
+          showListState('error', '谱库数据加载失败', '请求错误：' + err.message);
+        }
       });
   }
 
@@ -822,17 +1292,29 @@
   }
 
   /* ---------------- 事件绑定 ---------------- */
-  document.querySelectorAll('.lib-opt').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var t = b.dataset.type;
-      document.querySelectorAll('.lib-opt').forEach(function (o) {
-        var on = (o === b);
-        o.classList.toggle('active', on);
-        o.setAttribute('aria-checked', on ? 'true' : 'false');
-      });
-      runQuery(t, state.keyword);
+  // 谱库选框由 renderLibSwitch() 动态生成、各自绑定点击（见 setActiveLib）
+
+  // 1) 导入本地文件：文件选择框 → 写入当前谱库
+  var importInput = $('importFileInput');
+  if (importInput) {
+    importInput.addEventListener('change', function () { importLocalFiles(importInput.files); });
+  }
+
+  // 2) 谱库管理弹窗（新建 / 重命名 / 删除）
+  var libModalEl = $('libModal');
+  if (libModalEl) {
+    libModalEl.addEventListener('click', function (e) { if (e.target === libModalEl) closeLibDialog(); });
+  }
+  var libModalOk = $('libModalOk'), libModalCancel = $('libModalCancel'), libModalClose = $('libModalClose');
+  if (libModalOk) libModalOk.addEventListener('click', submitLibDialog);
+  if (libModalCancel) libModalCancel.addEventListener('click', closeLibDialog);
+  if (libModalClose) libModalClose.addEventListener('click', closeLibDialog);
+  var libNameEl = $('libNameInput');
+  if (libNameEl) {
+    libNameEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitLibDialog(); }
     });
-  });
+  }
 
   el.btnSearch.addEventListener('click', function () { runQuery(state.type, el.searchInput.value.trim()); });
   el.searchInput.addEventListener('keydown', function (e) {
@@ -847,13 +1329,18 @@
   });
   el.libBody.addEventListener('dblclick', function (e) {
     var tr = e.target.closest('tr');
-    if (tr && tr._data) requestDetail(tr._data);
+    if (!tr) return;
+    if (tr._local) { toast('该条目来自本地导入，待后端入库后方可查看详细质谱', 'warn'); return; }
+    if (tr._data) requestDetail(tr._data);
   });
 
   el.detailClose.addEventListener('click', closeModal);
   el.detailModal.addEventListener('click', function (e) { if (e.target === el.detailModal) closeModal(); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && el.detailModal.classList.contains('show')) closeModal();
+    if (e.key !== 'Escape') return;
+    if (el.detailModal.classList.contains('show')) { closeModal(); return; }
+    var lm = $('libModal');
+    if (lm && lm.classList.contains('show')) closeLibDialog();
   });
 
   // 窗口尺寸变化：重绘当前详情谱图
@@ -919,16 +1406,8 @@
 
   /* ---------------- 对外接口 window.SAVES ---------------- */
   var SAVES = {
-    /** 切换谱库：'ass'（LC-GC谱库）| 'bitch'（单质谱谱库），自动重新查询 */
-    setLibraryType: function (type) {
-      if (type !== 'ass' && type !== 'bitch') return;
-      document.querySelectorAll('.lib-opt').forEach(function (o) {
-        var on = (o.dataset.type === type);
-        o.classList.toggle('active', on);
-        o.setAttribute('aria-checked', on ? 'true' : 'false');
-      });
-      runQuery(type, state.keyword);
-    },
+    /** 切换谱库：内置 'ass'（LC-GC谱库）| 'bitch'（单质谱谱库），或自建谱库的 type；自动重新查询 */
+    setLibraryType: function (type) { setActiveLib(type); },
     /** 触发查询：传入关键字，或读取当前搜索框 */
     search: function (keyword) {
       var kw = (keyword != null) ? String(keyword) : el.searchInput.value.trim();
@@ -939,7 +1418,9 @@
     setList: function (payload) {
       var p = decodePayload(payload);
       if (!p) return;
-      renderRows(extractItems(p));
+      var items = extractItems(p);
+      state.rows = items;
+      renderMerged(state.type, items);
     },
     /** 打开弹窗并绘制详细质谱：条目对象（含 ms/spectrum 或 mz+intensity） */
     setDetail: function (payload) {
@@ -948,17 +1429,52 @@
       openModal();
       renderDetail(p);
     },
+
+    /** 读取当前谱库列表（副本；builtin=true 的两库不可重命名/删除） */
+    libraries: function () {
+      return LIBS.map(function (l) { return { type: l.type, label: l.label, builtin: !!l.builtin }; });
+    },
+    /** 向当前谱库导入本地文件：FileList / File[] / 单个 File */
+    importFiles: function (fileList) { importLocalFiles(fileList); },
+    /** 新建谱库：给 label 直接建；不给则只打开弹窗 */
+    createLibrary: function (label) {
+      if (label == null) { openLibDialog('create'); return; }
+      $('libNameInput').value = String(label);
+      libDialogMode = 'create';
+      submitLibDialog();
+    },
+    /** 重命名当前谱库：给 label 直接改；不给则打开弹窗。内置库无效 */
+    renameLibrary: function (label) {
+      if (label == null) { openLibDialog('rename'); return; }
+      $('libNameInput').value = String(label);
+      libDialogMode = 'rename';
+      submitLibDialog();
+    },
+    /** 删除指定（省略则当前）谱库。内置库无效 */
+    deleteLibrary: function (type) {
+      var target = (type != null) ? findLib(type) : findLib(state.type);
+      if (!target) return;
+      if (target.builtin) { toast('内置谱库不可删除', 'warn'); return; }
+      deleteLib(target);
+    },
     /** 关闭详情弹窗 */
     closeDetail: closeModal,
 
     /* 可覆盖回调 */
     onQuery: null,
-    onSelect: null
+    onSelect: null,
+    onImportFile: null,
+    onCreateLibrary: null,
+    onRenameLibrary: null,
+    onDeleteLibrary: null
   };
   window.SAVES = SAVES;
 
-  /* ---------------- 初始加载：默认查询 LC-GC谱库（ass） ---------------- */
-  runQuery('ass', '');
+  /* ---------------- 初始加载：初始化谱库列表 → 渲染选框与二级菜单 → 查询当前谱库 ---------------- */
+  initLibs();
+  renderLibSwitch();
+  renderSubmenu();
+  runQuery(state.type, '');
 
 })();
 </script>

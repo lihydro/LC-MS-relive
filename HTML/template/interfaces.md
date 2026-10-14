@@ -68,9 +68,16 @@ LCMS.setRawData({
 |---|---|
 | `LCMS.startLoading()` | 手动进入等待状态（按钮转圈 + 显示华丽等待动画） |
 | `LCMS.stopLoading()` | 手动退出等待状态（`setMlData` 会自动调用） |
-| `LCMS.reset()` | 清空全部图表与下拉/列表、隐藏结果区、恢复初始状态 |
+| `LCMS.startSimCompare(opt?)` | 显示"相似度比对"等待动画（背景文件夹查询 + 前景实时折线图），`opt.caption` 可自定义文案 |
+| `LCMS.stopSimCompare()` | 隐藏上述比对等待动画 |
+| `LCMS.reset()` | 清空全部图表与下拉/列表、隐藏结果区与全部等待动画、恢复初始状态 |
 
-## 3. 回调接口（页面 → 后端）
+> **三处等待动画**（均在对应显示框内播放，不改变显示框尺寸）：
+> ① 液相色谱分析（`#chartRawLc`）—— 倒 Ω 形软管内液体左→右流动，底部小字"正在分析液相色谱"；
+> ② 质谱解析（`#chartRawMs`）—— 粒子从左向右轰击原子核（上传后首个默认质谱、以及切换质谱时触发）；
+> ③ 相似度比对（`#chartLibMs`）—— 背景文件夹查询动画 + 前景"相似度 × 分析时间"实时折线图（见 §5.3）。
+
+## 4. 回调接口（页面 → 后端）
 
 直接给 `LCMS` 上的属性赋函数即可；同时页面也会在 `document` 上派发同名 CustomEvent，两种方式任选。
 
@@ -81,6 +88,9 @@ LCMS.setRawData({
 | `LCMS.onUpload` | `lcms:upload` | 谱图文件上传成功 | `{ file, type, response }` |
 | `LCMS.onRawSelectChanged` | `lcms:raw-select` | 上半区 保留时间下拉变化 或 相似度列表**双击** | `{ rt, spectrumId, spectrumName, similarity }` |
 | `LCMS.onMlSelectChanged` | `lcms:ml-select` | 下半区 同上 | 同上 |
+| `LCMS.onAskForTime` | `lcms:ask-for-time` | 手动输入保留时间后点击**"确认"**（详见 §5.1） | `{ uuid, file, rt, unit, peak_ms1_index, peak_n }` |
+| `LCMS.onAddMoreBitch` | `lcms:add-more-bitch` | 弹窗中点击**"确认加入"**（详见 §5.2） | `{ uuid, file, name, library, peak_ms1_index, peak_n, rt_min }` |
+| `LCMS.onSimTimeline` | `lcms:sim-timeline` | 页面调用 `LCMS.setSimTimeline(...)` 时（详见 §5.3） | 同 `setSimTimeline` 入参 |
 
 > **相似度列表交互规则**：单击 = 仅本地预览（高亮选中 + 更新相似度条 + 联动谱库图）；双击 = 确认选择并触发回调，把选中值返回后端。
 
@@ -97,7 +107,103 @@ LCMS.onRawSelectChanged = function (sel) {
 
 ---
 
-## 4. 关键 DOM 锚点
+## 5. 预留接口（本次新增：AskForTime / AddMoreBitch / setSimTimeline）
+
+> 这些接口**当前只在前端实现**：页面已在 `window.LCMS` 上暴露方法、并派发 DOM 事件；后端可随后按下方"建议端点"接入。
+> 接口未接入时页面**不会报错**，仅在状态区提示"预留接口待后端接入"（方法返回 `status: 'pending'`）。
+
+### 5.1 `LCMS.AskForTime(payload)` — 手动输入的保留时间回传后端
+
+**触发位置**：侧栏「液相色谱保留时间」卡片下方的**输入框 + "确认"按钮**（输入框内按回车亦可提交）。
+
+| 入参字段 | 类型 | 说明 |
+|---|---|---|
+| `uuid` | string | 当前选中的上传文件 uuid |
+| `file` | string \| null | 上传时的原始文件名 |
+| `rt` | number | 用户手动输入的保留时间 |
+| `unit` | string | 固定为 `'min'` |
+| `peak_ms1_index` | number \| null | 若已选中某个峰则附上其索引，否则 `null` |
+| `peak_n` | number \| null | 峰的序号，否则 `null` |
+
+- **建议后端端点**：`POST /api/ask-for-time`（`application/json`），返回 `{ "code": 0, ... }` 视为成功。
+- **返回值**：`Promise<{ status: 'ok' | 'pending', data?, status_code? }>`（`pending` = 后端端点尚未实现）。
+- **回调 / 事件**：`LCMS.onAskForTime(payload)` 或 `document` 上的 `lcms:ask-for-time`（`event.detail` = payload）。**赋了回调后，页面不再发起默认请求**，完全交由回调处理。
+- **校验**：非数字 / 负数 / 未选择文件时会就地提示且不发送。
+
+### 5.2 `LCMS.AddMoreBitch(payload)` — 重命名质谱并加入指定谱库
+
+**触发位置**：侧栏「加入指定质谱库」卡片 → 点击**"重命名并加入谱库"** → 弹出**选择框**（可重命名 + 选择目标谱库）→ 点击**"确认加入"**。
+
+- 该功能对用户是**可选项**；仅在已选中质谱时按钮可用（**纯质谱文件亦可加入**，此时无保留时间）。
+
+| 入参字段 | 类型 | 说明 |
+|---|---|---|
+| `uuid` | string | 当前选中的上传文件 uuid |
+| `file` | string \| null | 上传时的原始文件名 |
+| `name` | string | 重命名后的谱图名称。**默认值 = 文件名(去扩展名) + 保留时间**，如 `18_3.421min`；纯质谱无保留时间时仅为文件名 |
+| `library` | string | 目标谱库：`'ass'`（LC-GC 谱库）\| `'bitch'`（单质谱谱库） |
+| `peak_ms1_index` | number \| null | 目标峰的索引（纯质谱为 `null`） |
+| `peak_n` | number \| null | 目标峰的序号（纯质谱为 `null`） |
+| `rt_min` | number \| null | 目标峰的保留时间 / min（纯质谱为 `null`） |
+
+- **建议后端端点**：`POST /api/library/add`（`application/json`），返回 `{ "code": 0, ... }` 视为成功。
+- **返回值**：`Promise<{ status: 'ok' | 'pending', data?, status_code? }>`。
+- **回调 / 事件**：`LCMS.onAddMoreBitch(payload)` 或 `document` 上的 `lcms:add-more-bitch`（`event.detail` = payload）。**赋了回调后，页面不再发起默认请求**。
+
+```js
+// 示例：后端接入后接管两个预留接口
+LCMS.onAskForTime = function (p) {
+  // p = { uuid, file, rt, unit, peak_ms1_index, peak_n }
+  return fetch('/api/ask-for-time', { method: 'POST', body: JSON.stringify(p) });
+};
+LCMS.onAddMoreBitch = function (p) {
+  // p = { uuid, file, name, library, peak_ms1_index, peak_n, rt_min }
+  return fetch('/api/library/add', { method: 'POST', body: JSON.stringify(p) });
+};
+```
+
+### 5.3 `LCMS.setSimTimeline(payload)` — 相似度实时折线（后端 JSON 驱动）
+
+**触发位置**：上半区「质谱库比对质谱图」显示框（`#chartLibMs`）。在液相色谱/原始质谱分析完成、开始请求对比时，页面在该框内叠加"相似度比对"等待层：**背景为文件夹查询动画**，**前景为以"原始质谱相似度 × 分析时间"实时绘制的折线图**。
+
+折线图的表现方式：**只显示最近一段窗口的点**（不显示完整曲线），纵轴按当前数据范围自适应缩放，以最大化地表达**上升趋势**；末端为脉动的**红色圆点**，红点上方标注**当前相似度百分比**。
+
+**数据流**：后端在相似度比对过程中持续产出进度点，前端接收后实时重绘折线。前端已暴露：
+
+| 接口 | 说明 |
+|---|---|
+| `LCMS.setSimTimeline(payload)` | 推入一批/一个进度点并实时重绘折线，同时派发回调与 DOM 事件 |
+| `LCMS.startSimCompare(opt?)` | 手动显示"相似度比对"等待层（`opt.caption` 可自定义底部文案） |
+| `LCMS.stopSimCompare()` | 手动隐藏该等待层 |
+
+**入参 `payload`** 支持两种形式（对象 或 base64(JSON)）：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `points` | `[{ t, similarity }]` | 进度点数组：`t` 为分析时间 / s，`similarity` 为原始质谱相似度（**0~1 小数**，亦兼容 0~100 百分数） |
+| `t` / `similarity` | number | 亦可单点直传（等价于只含一个点的 `points`） |
+| `done` | boolean | 可选，`true` 表示比对结束（折线定格 + 文案"相似度比对完成"，随后自动收起等待层） |
+| `caption` | string | 可选，覆盖底部小字文案 |
+
+- **建议后端端点**：`GET /api/sim-timeline?uuid=<文件uuid>`（SSE 或轮询 JSON `{ "points": [...] }`）。
+- **返回值**：无（纯前端渲染接口）。页面在等待层未显示时会自动创建；`points` 为空时忽略。
+- **回调 / 事件**：`LCMS.onSimTimeline(payload)` 或 `document` 上的 `lcms:sim-timeline`（`event.detail` = payload）。
+- **演示模式**：当前后端逻辑未接入，页面内置一个 **5 秒确定性演示动画**（`SIM_COMPARE_DEMO = true`，`SIM_DEMO_MS = 5000`）跑完即结束。**接入真实数据时**：在 `analize.html` 内放开被三段引号注释的「真实数据接入逻辑」块（`LCMS.setSimTimeline` 示例实现 + `pollSimTimeline(uuid)` 轮询/SSE），并把 `SIM_COMPARE_DEMO` 置为 `false`。
+
+```js
+// 示例：后端联调时，页面侧改为轮询真实进度
+// （analize.html 中已有注释好的等价实现，放开注释即可）
+// const t0 = Date.now();
+// setInterval(() => {
+//   fetch('/api/sim-timeline?uuid=' + uuid)
+//     .then(r => r.json())
+//     .then(d => LCMS.setSimTimeline({ points: d.points, done: d.done }));
+// }, 400);
+```
+
+---
+
+## 6. 关键 DOM 锚点
 
 | id | 位置 |
 |---|---|
@@ -115,8 +221,13 @@ LCMS.onRawSelectChanged = function (sel) {
 | `chartMlLc` / `chartMlMs` / `chartMlLib` | 下半区：机器学习液相色谱图 / 原质谱图 / 机器学习库质谱图 |
 | `selectRtMl` | 下半区：保留时间下拉 |
 | `simListMl` | 下半区：相似度滚动列表 |
+| `inputRtRaw` / `btnRtConfirm` / `rtStatus` | 保留时间卡片下方：手动输入框 / "确认"按钮 / 状态区（预留接口 `AskForTime`） |
+| `btnAddToLib` / `addLibStatus` | 侧栏"加入指定质谱库"卡片：入口按钮 / 状态区（预留接口 `AddMoreBitch`） |
+| `addLibModal` / `addLibInfo` / `addLibName` / `addLibSelect` / `addLibModalStatus` / `btnAddLibConfirm` / `btnAddLibCancel` | "重命名并加入质谱库"弹窗：遮罩容器 / 来源信息 / 名称输入 / 目标谱库下拉 / 状态区 / 确认按钮 / 取消按钮 |
+| `.chart-body .wait-layer` | 等待动画图层（覆盖在对应 `.chart-body` 内，`data-kind="lc" / "ms" / "sim"`，不改变显示框尺寸） |
+| `.chart-body .wait-layer[data-kind="sim"] .sim-line` | 相似度折线画布容器（`#chartLibMs` 内的前景折线图，`canvas` 由 JS 插入） |
 
-## 5. 备注
+## 7. 备注
 
 - **色谱图与质谱图**：均为**白底黑线**专业风格，无美化特效，暂不支持解码逻辑以外的额外处理（后端直接给原始数组即可）。
 - 顶栏动态图标引用仓库根目录的 `../../logo_foreground.png`（与 index.html 同款 SLG 渐变 Logo，慢速水平旋转 + 周期性显隐），部署时请保持该相对路径可达。
