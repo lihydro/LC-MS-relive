@@ -1154,7 +1154,12 @@
   /** 合并"后端列表 + 该库本地导入条目"渲染；无后端数据但有本地条目时仍展示本地条目 */
   function renderMerged(type, apiItems) {
     var rows = (apiItems || []).concat(localItems[type] || []);
-    if (!rows.length) return false;
+    if (!rows.length) {
+      el.libHead.innerHTML = '';
+      el.libBody.innerHTML = '';
+      el.listCount.textContent = '谱库条目（共 0 条）';
+      return false;
+    }
     renderRows(rows);
     return true;
   }
@@ -1185,7 +1190,9 @@
         }
         var items = extractItems(r.data);
         state.rows = items;
-        renderMerged(type, items);
+        if (!renderMerged(type, items)) {
+          showListState('empty', '暂无符合条件的谱库条目', '换个关键字或切换谱库试试');
+        }
       })
       .catch(function (err) {
         state.rows = [];
