@@ -186,13 +186,15 @@ def plot_lc_tic_raw(
 
     ax.set_ylim(bottom=0.0, top=max(1.05, float(np.max(tic_relative)) * 1.08
                                     if len(tic_relative) else 1.05))
+    ax.margins(x=0.0)                 # 去掉默认的横向 5% 留白
+    ax.set_xlim(left=0.0)             # 横坐标从 0 开始，曲线起点紧贴 y 轴
     ax.grid(alpha=0.22, linestyle="--")
     if peak_rt_min is not None and len(peak_rt_min) > 0:
         ax.legend(fontsize=9, loc="upper right")
-    fig.tight_layout()
+    fig.tight_layout(pad=0.35)
 
     Path(save_path).parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(save_path, dpi=110, bbox_inches="tight")
+    fig.savefig(save_path, dpi=110, bbox_inches="tight", pad_inches=0.03)
     plt.close(fig)
     print(f"[LC] saved => {save_path}")
     return save_path
@@ -271,13 +273,14 @@ def plot_ms_spectrum_like_msp(
                         fontsize=8, ha="center", color="#2c3e50")
 
     ax.set_ylim(bottom=0, top=105)
+    ax.margins(x=0.01)                # 收窄默认的横向 5% 留白
     ax.grid(alpha=0.22, linestyle="--")
     if precursor_mz is not None and not np.isnan(precursor_mz):
         ax.legend(fontsize=9, loc="upper right")
-    fig.tight_layout()
+    fig.tight_layout(pad=0.35)
 
     Path(save_path).parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(save_path, dpi=110, bbox_inches="tight")
+    fig.savefig(save_path, dpi=110, bbox_inches="tight", pad_inches=0.03)
     plt.close(fig)
     print(f"[MS#{peak_n}] saved => {save_path}")
     return save_path

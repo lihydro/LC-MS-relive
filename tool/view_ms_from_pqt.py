@@ -257,10 +257,11 @@ def plot(
                         fontsize=8, ha="center", color="#2c3e50")
 
     ax.set_ylim(bottom=0, top=105)
+    ax.margins(x=0.01)                # 收窄默认的横向 5% 留白
     ax.grid(alpha=0.22, linestyle="--")
     if prec is not None and not np.isnan(prec):
         ax.legend(fontsize=9, loc="upper right")
-    fig.tight_layout()
+    fig.tight_layout(pad=0.35)
 
     # --- 保存路径：默认 temp/<uuid>.png ---
     if save_path is None:
@@ -273,7 +274,7 @@ def plot(
         save_path = os.path.normpath(os.path.join(TEMP_DIR, f"{uuid}.png"))
 
     Path(save_path).parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(save_path, dpi=110, bbox_inches="tight")
+    fig.savefig(save_path, dpi=110, bbox_inches="tight", pad_inches=0.03)
     print(f"[plot] saved => {save_path}")
     if show:
         plt.show(block=True)

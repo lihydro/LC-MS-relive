@@ -19,6 +19,7 @@ import pandas as pd
 
 from fastapi import APIRouter, HTTPException, Request, Query
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent   # project root
 TOOL_DIR = BASE_DIR / "tool"
@@ -40,9 +41,9 @@ from core.app.route.upload_lcms import (
     UPLOAD_ROOT,
 )
 from view_lc_ms_from_mzml import (
-    analyze_mzml,
-    plot_lc_by_uuid,
-    plot_ms_by_uuid_and_peak_index,
+    build_lc_out_dirs,
+    plot_lc_tic_raw,
+    plot_ms_spectrum_like_msp,
     cleanup_idle_images,
     _infer_out_root_from_mzml_path,
 )
@@ -50,6 +51,7 @@ from view_ms_from_pqt import (
     read_parquet_back,
     plot as plot_pqt_ms,
 )
+from core.DFOO import get_or_load_file
 
 router = APIRouter(tags=["viewer-lcms"])
 
@@ -205,6 +207,90 @@ def _plot_pure_ms_png(df: pd.DataFrame, entry: Dict[str, Any], overwrite: bool =
 
 
 # ---------------------------------------------------------------------------
+# DFOO / DFML：读一次、缓存复用（反复切换同一批文件时不再重复读取 mzML）
+# ---------------------------------------------------------------------------
+
+def _get_or_load_dfoo(entry: Dict[str, Any], fp: str,
+                      peak_window_size: int = 57,
+                      max_peaks: Optional[int] = None):
+    """取该上传文件对应的 DFOO：命中 DFML 缓存则直接返回，否则读取新文件并入列。"""
+    d = get_or_load_file(fp, uuid=entry.get("uuid"),
+                         peak_window_size=peak_window_size, max_peaks=max_peaks)
+    if not len(d.data["LC"]["tick"]):
+        raise HTTPException(status_code=500,
+                            detail=f"文件解析失败或无可用的 LC-MS 数据：{entry.get('uuid')}")
+    return d
+
+
+def _build_analyze_info(d, entry: Dict[str, Any]) -> Dict[str, Any]:
+    """由已读入的 DFOO 构造 /analyze 返回结构（字段与旧 analyze_mzml 输出一致）。"""
+    tick, tic, peak_rt, peak_idx = d.get_lc_data()
+    peaks = []
+    for n_1based, (pk_idx, rt) in enumerate(zip(peak_idx, peak_rt), start=1):
+        rel = float(tic[pk_idx]) if pk_idx < len(tic) else 0.0
+        peaks.append({
+            "n": n_1based,
+            "peak_ms1_index": int(pk_idx),
+            "rt_min": round(float(rt), 6),
+            "tic_relative": round(rel, 6),
+            "label": f"{rt:.2f} min  (idx {int(pk_idx)})  TIC {rel * 100:.1f}%",
+        })
+    return {
+        "mzml_path": d.file_path,
+        "uuid": d.uuid,
+        "n_ms1": int(len(tick)),
+        "rt_range_min": round(float(tick[0]), 6) if len(tick) else None,
+        "rt_range_max": round(float(tick[-1]), 6) if len(tick) else None,
+        "tic_max_relative": 1.0,
+        "peaks": peaks,
+        "n_peaks": len(peaks),
+        "out_root_infer": _infer_out_root_from_mzml_path(d.file_path),
+        "type_category": "LC_MS",
+        "original_name": entry.get("original_name"),
+        "entry": entry,
+    }
+
+
+def _plot_lc_from_dfoo(d, uuid: str, overwrite: bool = False) -> str:
+    """用 DFOO 中已加载的数据画 LC TIC 图（不重新读取 mzML），返回 png 路径。"""
+    _, lc_dir, _ = build_lc_out_dirs(d.file_path, uuid=uuid)
+    lc_png = os.path.normpath(os.path.join(lc_dir, f"{uuid}.png"))
+    if (not overwrite) and os.path.isfile(lc_png) and os.path.getsize(lc_png) > 0:
+        return lc_png
+    tick, tic, peak_rt, peak_idx = d.get_lc_data()
+    return plot_lc_tic_raw(tick, tic, save_path=lc_png, uuid=uuid,
+                           peak_rt_min=peak_rt, peak_idx=peak_idx)
+
+
+def _plot_ms_from_dfoo(d, spectrum_index: int, uuid: str, peak_n: Optional[int] = None,
+                       threshold_ratio: float = 0.02, overwrite: bool = False) -> str:
+    """用 DFOO 中已加载的 MS1 谱画指定下标的质谱图（不重新读取 mzML），返回 png 路径。"""
+    _, _, ms_dir = build_lc_out_dirs(d.file_path, uuid=uuid)
+    if peak_n is not None and int(peak_n) >= 1:
+        fname = f"{uuid}-{int(peak_n)}.png"
+    else:
+        fname = f"{uuid}-ms1idx-{int(spectrum_index)}.png"
+    ms_png = os.path.normpath(os.path.join(ms_dir, fname))
+    if (not overwrite) and os.path.isfile(ms_png) and os.path.getsize(ms_png) > 0:
+        return ms_png
+    spec = d.get_spectrum_by_index(int(spectrum_index))
+    if spec is None:
+        raise HTTPException(status_code=400, detail=f"质谱下标越界：{spectrum_index}")
+    return plot_ms_spectrum_like_msp(
+        mz=spec["mz"], intensity_raw=spec["intensity"],
+        save_path=ms_png, rt_min=float(spec["rt_min"]),
+        peak_ms1_index=int(spectrum_index), uuid=uuid, peak_n=peak_n,
+        precursor_mz=None, threshold_ratio=float(threshold_ratio),
+    )
+
+
+def _temp_png_url(png_path: str) -> str:
+    """把 temp/ 下的 png 绝对路径转成前端可直接 <img src> 的 /static-temp/ URL。"""
+    rel = os.path.relpath(png_path, str(TEMP_DIR)).replace(os.sep, "/")
+    return "/static-temp/" + rel
+
+
+# ---------------------------------------------------------------------------
 # 路由
 # ---------------------------------------------------------------------------
 
@@ -266,10 +352,8 @@ async def analyze_upload(
         raise HTTPException(
             status_code=400,
             detail=f"仅 .mzML / .raw 支持 analyze；此文件扩展名={ext!r}（纯 MS 可直接调 /plot/ms 画图）")
-    info = analyze_mzml(fp, peak_window_size=peak_window_size, max_peaks=max_peaks)
-    info.setdefault("type_category", "LC_MS")
-    info["original_name"] = entry.get("original_name")
-    info["entry"] = entry
+    d = _get_or_load_dfoo(entry, fp, peak_window_size=peak_window_size, max_peaks=max_peaks)
+    info = _build_analyze_info(d, entry)
     return {"code": 0, "message": "ok", "data": info}
 
 
@@ -290,13 +374,8 @@ async def plot_lc(
         raise HTTPException(
             status_code=400,
             detail=f"仅 .mzML / .raw 支持 LC plot；此文件扩展名={ext!r}")
-    png = plot_lc_by_uuid(
-        fp,
-        uuid=uuid,
-        peak_window_size=peak_window_size,
-        max_peaks=max_peaks,
-        overwrite=overwrite,
-    )
+    d = _get_or_load_dfoo(entry, fp, peak_window_size=peak_window_size, max_peaks=max_peaks)
+    png = _plot_lc_from_dfoo(d, uuid=uuid, overwrite=overwrite)
     if not Path(png).is_file():
         raise HTTPException(status_code=500, detail="画图失败：未生成 png")
     return FileResponse(png, media_type="image/png",
@@ -337,8 +416,10 @@ async def plot_ms(
             status_code=400,
             detail="LC-MS 文件需要 peak_ms1_index / peak_n 至少一个（纯 MS 画整图则不用传）")
 
+    d = _get_or_load_dfoo(entry, fp, peak_window_size=peak_window_size)
+
     if peak_ms1_index is None:
-        info = analyze_mzml(fp, peak_window_size=peak_window_size)
+        info = _build_analyze_info(d, entry)
         peaks: List[Dict[str, Any]] = info.get("peaks") or []
         if not (1 <= int(peak_n) <= len(peaks)):
             raise HTTPException(
@@ -348,18 +429,70 @@ async def plot_ms(
         target = peaks[int(peak_n) - 1]
         peak_ms1_index = int(target["peak_ms1_index"])
 
-    png = plot_ms_by_uuid_and_peak_index(
-        fp,
-        peak_ms1_index=int(peak_ms1_index),
-        peak_n=peak_n,
+    png = _plot_ms_from_dfoo(
+        d,
+        spectrum_index=int(peak_ms1_index),
         uuid=uuid,
-        peak_window_size=peak_window_size,
+        peak_n=peak_n,
         threshold_ratio=float(threshold_ratio),
         overwrite=overwrite,
     )
     if not Path(png).is_file():
         raise HTTPException(status_code=500, detail="画图失败：未生成 png")
     return FileResponse(png, media_type="image/png", filename=Path(png).name)
+
+
+class AskForTimeReq(BaseModel):
+    """AskForTime 预留接口的请求体（见 HTML/template/interfaces.md §5.1）。"""
+    uuid: str
+    file: Optional[str] = None
+    rt: float
+    unit: str = "min"
+    peak_ms1_index: Optional[int] = None
+    peak_n: Optional[int] = None
+
+
+@router.post("/ask-for-time", summary="手动输入的保留时间 → 自动对齐最近数据点并返回对应质谱图")
+async def ask_for_time(request: Request, req: AskForTimeReq):
+    unit = (req.unit or "min").strip().lower()
+    if unit not in ("min", "minute", "minutes", "分", "分钟"):
+        raise HTTPException(status_code=400, detail=f"目前仅支持 unit='min'，收到 unit={req.unit!r}")
+    if req.rt < 0:
+        raise HTTPException(status_code=400, detail="保留时间不能为负数")
+
+    entry, fp = _entry_uuid_to_file(req.uuid, get_client_ip(request))
+    ext = (entry.get("ext") or "").lower()
+    if ext in PURE_MS_EXTS or entry.get("type_category") == "MS":
+        raise HTTPException(status_code=400, detail="纯 MS 文件没有液相色谱保留时间")
+    if ext not in LCMS_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"仅 .mzML / .raw 支持按保留时间取谱；此文件扩展名={ext!r}")
+
+    d = _get_or_load_dfoo(entry, fp)
+    # 自动对齐到最近的数据点（DFOO.get_ms1_spectra 内部即按最近点对齐）
+    idx = d.get_ms1_index_by_rt(float(req.rt))
+    if idx is None:
+        raise HTTPException(status_code=404, detail="该文件没有可用的一级质谱数据")
+    spec = d.get_spectrum_by_index(idx)
+    if spec is None:
+        raise HTTPException(status_code=404, detail="该文件没有可用的一级质谱数据")
+
+    png = _plot_ms_from_dfoo(d, spectrum_index=int(idx), uuid=req.uuid,
+                             peak_n=None, threshold_ratio=0.02, overwrite=False)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "uuid": req.uuid,
+            "file": entry.get("original_name"),
+            "rt_input": round(float(req.rt), 6),
+            "rt_min": round(float(spec["rt_min"]), 6),
+            "unit": "min",
+            "peak_ms1_index": int(idx),
+            "ms_png_url": _temp_png_url(png),
+        },
+    }
 
 
 @router.post("/cleanup-idle-images", summary="清理长时间未活动的图片缓存（只清 .png，保留目录/源文件/manifest）")

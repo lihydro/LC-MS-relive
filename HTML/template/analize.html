@@ -2016,7 +2016,16 @@
     };
     setScopedStatus(el.rtStatus, 'ing', '正在提交保留时间…');
     LCMS.AskForTime(payload).then(function (res) {
-      if (res && res.status === 'ok') {
+      if (res && res.status === 'ok' && res.data && res.data.data) {
+        var info = res.data.data;
+        var rtAligned = (info.rt_min != null) ? Number(info.rt_min) : rt;
+        setScopedStatus(el.rtStatus, 'ok',
+          '已对齐到最近数据点：' + rtAligned.toFixed(3) + ' min（输入 ' + rt + ' min）');
+        if (info.ms_png_url && el.chartRawMs) {
+          var sep = info.ms_png_url.indexOf('?') >= 0 ? '&' : '?';
+          showChartImage(el.chartRawMs, info.ms_png_url + sep + '_=' + Date.now(), 'ms');
+        }
+      } else if (res && res.status === 'ok') {
         setScopedStatus(el.rtStatus, 'ok', '保留时间已提交：' + rt + ' min');
       } else {
         setScopedStatus(el.rtStatus, 'ok',
