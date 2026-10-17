@@ -33,9 +33,9 @@ class DFOO:
                 "intensity": np.array([]),         # 液相色谱数据，若为纯色谱此项为空
                 "peak_idx_list": []
             },
-            "MS": [
-                # ms1 spectra 详见tool.view_lc_ms_from_mzml.load_ms1_by_index
-            ]
+            "MS": [     # 可随语境改变结构定义，但不能混用
+                # 可为 ms1 spectra 详见tool.view_lc_ms_from_mzml.load_ms1_by_index
+            ]   
         }
 
     def infer_type(self):
@@ -166,15 +166,26 @@ class DFML:
     '''
     Dynamic File Management List
     '''
-    def __init__(self):
+    def __init__(self, max_size: int = 100):
         self.file_list = deque()
+        self.max_size = max_size
+        self.check_every = 32
+        self.check_count = 0
 
-    def check_size(self):
+    def check_size(self, info=True, Q_check=False):
         '''
         check size of file
+        :param Q_check: 快速测量。只量最近加入的 10 个文件求平均，再按文件数量外推总大小；
+                        适合同类型文件上万级的场景。默认 False 走精确测量（用户小范围上传目录不必开启）
         '''
-        size = asizeof.asizeof(self.file_list)
-        print(f"[DFML] check size of file list, {size/1024:.2f} KB")
+        if Q_check and len(self.file_list) > 10:
+            sample = list(self.file_list)[:10]
+            size = int(asizeof.asizeof(sample) / len(sample) * len(self.file_list))
+        else:
+            size = asizeof.asizeof(list(self.file_list))
+        tag = " (Q_check 估算)" if Q_check else ""
+        print(f"[DFML] check size of file list, {size/1024:.2f} KB{tag}") if info else None
+        
         return size
     def get(self, uuid) -> "DFOO | None":
         '''
@@ -188,29 +199,33 @@ class DFML:
             if f.uuid == uuid:
                 return f
         return None
-    def add_file(self, file: DFOO):
+    def add_file(self, file: DFOO, info=True, Q_check=False):
         '''
         add file to list
+        :param Q_check: 透传给 check_size，开启后按"最近 10 个样本"快速估算总大小
         '''
         self.file_list.appendleft(file)
         if len(self.file_list) > 1 :
-            if self.check_size() > 1024 * 1024 * 1024: # 超过1GB，弹出第一个文件
-                self.pop_file()
-    def pop_file(self):
+            if self.check_size(info, Q_check) > self.max_size * 1024 * 1024: # 超过max_sizeMB，弹出第一个文件，默认100MB
+                self.pop_file(info)
+                
+        return None
+    def pop_file(self, info=True):
         '''
         pop file from list
         '''
         if self.file_list:
             del self.file_list[-1]
+            print(f"[DFML/POP] has poped file") if info else None
         return None
 
 
 # 进程级唯一文件管理器（缓存已读入的 DFOO，避免反复切换文件时重复读取）
-FILE_MANAGER = DFML()
+FILE_MANAGER = DFML(max_size=1024) # 默认缓存 1024MB
 
 print("[DFML] init file manager")
 
-def get_or_load_file(file_path, uuid=None, peak_window_size: int = 57, max_peaks=None) -> DFOO:
+def get_or_load_file(file_path, uuid=None, peak_window_size: int = 57, max_peaks=None, info=True) -> DFOO:
     '''
     先查 DFML 缓存；命中直接返回，未命中才读取新文件并入列
     :param file_path: 文件绝对路径
@@ -221,14 +236,14 @@ def get_or_load_file(file_path, uuid=None, peak_window_size: int = 57, max_peaks
     '''
     cached = FILE_MANAGER.get(uuid)
     if cached is not None:
-        print(f"[DFML] cache hit => {uuid}")
-        return cached
+        print(f"[DFML] cache hit => {uuid}") if info else None  # 可选打印缓存命中信息
+        return cached    
     d = DFOO(file_path)
     d.infer_type()
     d.dataget(peak_window_size=peak_window_size, max_peaks=max_peaks)
     if uuid:
         d.uuid = uuid
-    FILE_MANAGER.add_file(d)
+    FILE_MANAGER.add_file(d, info=True)
     return d
 
 
@@ -237,10 +252,11 @@ if __name__ == "__main__":
     file0 = DFOO(example)
     file0.infer_type()
     file0.dataget()
-    manager = DFML()
+    manager = DFML(max_size=1024)
     manager.add_file(file0)
     print(manager.check_size())
-    print(manager.file_list[0].get_ms1_spectra(10)["mz"][0])
+    print(manager.file_list[0].get_ms1_spectra(10)["mz"])
+    '''
     example1 = r"e:\software\Project\LC-MS-relive\dataset\fromLab\mzML\0b46a7b9-000f-4d10-a273-2ebdfd041e68.mzML"
     file1 = DFOO(example1)
     file1.infer_type()
@@ -248,4 +264,4 @@ if __name__ == "__main__":
     manager.add_file(file1)
     print(manager.file_list[1].get_ms1_spectra(10)["mz"][0])
     print(manager.file_list[0].get_ms1_spectra(10)["mz"][0])
-    
+    '''

@@ -18,9 +18,14 @@ def read_parquet_back(parquet_path):
     return df
 if __name__ == '__main__':
     df = read_parquet_back("dataset/MassBank/PQT/0a0d4dbf-c963-4e9b-8cf8-0988b926a762.parquet")
-        
+    '''    
     for i in list(df['mz_list']):
         print(i)
     print(type(list(df['mz_list'])))
     for i in df['ms_relative_intensity_list']:  #两种可遍历对象
         print(i)
+    '''
+    #print(df.keys())
+    print(df['raw_original_name'][0])       # 此值为物质名
+    print(df['mz_list'][0])                 # 此值为mz
+    print(df['file_uuid'][0])                   # 此值为uuid

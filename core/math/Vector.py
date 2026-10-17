@@ -7,9 +7,14 @@ from scipy.spatial.distance import cdist
 class Vector:
     def __init__(self, List):
         self.List = List if List else []
-        self.N = np.array(self.List) if self.List else np.array([])
+        # 强度等数据须按浮点保存，避免用 int 初始化后被 setvalue 截断为 0
+        self.N = np.array(self.List, dtype=np.float64) if self.List else np.array([])
     def __len__(self):
         return len(self.N)
+    def setvalue(self, index: int, value: float):
+        if index >= len(self.N):
+            raise ValueError("索引超出范围")
+        self.N[index] = value
     def Normalization(self):
         if len(self.N) == 0:
             raise ValueError("向量为空")
