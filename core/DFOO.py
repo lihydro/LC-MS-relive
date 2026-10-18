@@ -1,10 +1,14 @@
+import threading
 from collections import deque
+from itertools import islice
 from pathlib import Path
 from pympler import asizeof
 import numpy as np
 
 from tool.view_lc_ms_from_mzml import _load_mzml_for_lc_ms, load_ms1_by_index
 from tool.raw_to_mzml import convert_single
+
+from core.compare.datascan import vectorize_user
 class DFOO:
     '''
     Dynamic File Operation Object
@@ -171,6 +175,7 @@ class DFML:
         self.max_size = max_size
         self.check_every = 32
         self.check_count = 0
+        self._lock = threading.RLock()      # Web 环境下路由可能跑在线程池里，读/改 file_list 需互斥
 
     def check_size(self, info=True, Q_check=False):
         '''
@@ -178,14 +183,15 @@ class DFML:
         :param Q_check: 快速测量。只量最近加入的 10 个文件求平均，再按文件数量外推总大小；
                         适合同类型文件上万级的场景。默认 False 走精确测量（用户小范围上传目录不必开启）
         '''
-        if Q_check and len(self.file_list) > 10:
-            sample = list(self.file_list)[:10]
-            size = int(asizeof.asizeof(sample) / len(sample) * len(self.file_list))
-        else:
-            size = asizeof.asizeof(list(self.file_list))
+        with self._lock:
+            if Q_check and len(self.file_list) > 10:
+                sample = list(islice(self.file_list, 10))   # 只取头部 10 个，避免 list(deque) 的 O(N) 拷贝
+                size = int(asizeof.asizeof(sample) / len(sample) * len(self.file_list))
+            else:
+                size = asizeof.asizeof(list(self.file_list))
         tag = " (Q_check 估算)" if Q_check else ""
         print(f"[DFML] check size of file list, {size/1024:.2f} KB{tag}") if info else None
-        
+
         return size
     def get(self, uuid) -> "DFOO | None":
         '''
@@ -195,28 +201,32 @@ class DFML:
         '''
         if not uuid:
             return None
-        for f in self.file_list:
-            if f.uuid == uuid:
-                return f
+        with self._lock:
+            for f in self.file_list:
+                if f.uuid == uuid:
+                    return f
         return None
-    def add_file(self, file: DFOO, info=True, Q_check=False):
+    def add_file(self, file: DFOO, info=True, Q_check=False, check=True):
         '''
         add file to list
         :param Q_check: 透传给 check_size，开启后按"最近 10 个样本"快速估算总大小
+        :param check: False 时跳过内存检查与淘汰。整库装载（上万条，明确要全量驻留）时用，省去逐条 asizeof
         '''
-        self.file_list.appendleft(file)
-        if len(self.file_list) > 1 :
-            if self.check_size(info, Q_check) > self.max_size * 1024 * 1024: # 超过max_sizeMB，弹出第一个文件，默认100MB
-                self.pop_file(info)
-                
+        with self._lock:
+            self.file_list.appendleft(file)
+            if check and len(self.file_list) > 1 :
+                if self.check_size(info, Q_check) > self.max_size * 1024 * 1024: # 超过max_sizeMB，弹出第一个文件，默认100MB
+                    self.pop_file(info)
+
         return None
     def pop_file(self, info=True):
         '''
         pop file from list
         '''
-        if self.file_list:
-            del self.file_list[-1]
-            print(f"[DFML/POP] has poped file") if info else None
+        with self._lock:
+            if self.file_list:
+                del self.file_list[-1]
+                print(f"[DFML/POP] has poped file") if info else None
         return None
 
 
@@ -255,7 +265,7 @@ if __name__ == "__main__":
     manager = DFML(max_size=1024)
     manager.add_file(file0)
     print(manager.check_size())
-    print(manager.file_list[0].get_ms1_spectra(10)["mz"])
+    #print(manager.file_list[0].get_ms1_spectra(10)["mz"])
     '''
     example1 = r"e:\software\Project\LC-MS-relive\dataset\fromLab\mzML\0b46a7b9-000f-4d10-a273-2ebdfd041e68.mzML"
     file1 = DFOO(example1)
@@ -265,3 +275,10 @@ if __name__ == "__main__":
     print(manager.file_list[1].get_ms1_spectra(10)["mz"][0])
     print(manager.file_list[0].get_ms1_spectra(10)["mz"][0])
     '''
+
+    test_spectra = manager.file_list[0].get_ms1_spectra(
+        manager.file_list[0].get_ms1_index_by_rt(20)
+    )
+    vector = vectorize_user(test_spectra)
+    print(vector.N.tolist())
+    

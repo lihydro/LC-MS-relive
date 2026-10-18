@@ -946,6 +946,7 @@
         <div class="menu-card">
           <label>质谱对比相似度</label>
           <p class="menu-desc">谱库中与目标质谱相似的候选质谱</p>
+          <div class="upload-status" id="compareStatus" role="status" aria-live="polite"></div>
           <div class="sim-list" id="simListRaw">
             <div class="sim-empty">等待数据…</div>
           </div>
@@ -1157,7 +1158,9 @@
     rawSelectedUuid: null,   // 当前 selectFileRaw 选中的 uuid
     rawSelectedPeak: null,   // 当前 selectRtRaw 选中的 peak 对象 (n, rt_min, peak_ms1_index, label)
     rawDisplayMode: 'LC_MS',  // 原始区当前展示模式：'LC_MS' | 'MS'
-    simTimeline: []           // 相似度比对进度点 [{t, similarity}]（预留接口 setSimTimeline）
+    simTimeline: [],          // 相似度比对进度点 [{t, similarity}]（预留接口 setSimTimeline）
+    selectionSeq: 0,          // 文件、峰或手动时间变化时作废旧的分析响应
+    compareSeq: 0             // 谱库比对请求序号：只认最后一次请求的结果
   };
 
   // ---------- 工具：base64(JSON) 自动解码 ----------
@@ -1448,10 +1451,13 @@
   }
 
   // 渲染相似度滚动列表
-  function renderSimList(container, items) {
+  function renderSimList(container, items, emptyMessage) {
     container.innerHTML = '';
     if (!items || !items.length) {
-      container.innerHTML = '<div class="sim-empty">暂无数据</div>';
+      var empty = document.createElement('div');
+      empty.className = 'sim-empty';
+      empty.textContent = emptyMessage || '暂无数据';
+      container.appendChild(empty);
       return;
     }
     items.forEach(function (item, idx) {
@@ -1476,6 +1482,24 @@
     return sel && sel._data ? sel._data : null;
   }
 
+  // 谱库质谱图 URL：后端 /api/compare/ms 按与原始质谱图一致的样式渲染 PNG
+  function libraryMsUrl(p, d) {
+    if (!d) return null;
+    var q = [];
+    if (d.id) q.push('uuid=' + encodeURIComponent(d.id));
+    else if (d.name) q.push('name=' + encodeURIComponent(d.name));
+    else return null;
+    if (p && p.dataset) q.push('dataset=' + encodeURIComponent(p.dataset));
+    q.push('_=' + encodeURIComponent(String(Date.now())));
+    return '/api/compare/ms?' + q.join('&');
+  }
+
+  // 渲染谱库比对质谱图：复用原始质谱图的 <img> 展示链路（自适应高度 + 右下角缩放 + 拖动）
+  function showLibraryMs(libBox, p, d) {
+    var url = libraryMsUrl(p, d);
+    if (url) showChartImage(libBox, url, 'ms');
+  }
+
   function onSimChange(region) {
     var isRaw = (region === 'raw');
     var selSim = isRaw ? el.simListRaw : el.simListMl;
@@ -1487,14 +1511,8 @@
     var d = getSelectedSim(selSim);
     updateSimMeter(meter, d ? d.similarity : null);
 
-    // 若 library_ms 为映射且含该名称 → 自动切换谱库图
-    if (p && d) {
-      var lib = p.library_ms || p.libraryMs;
-      if (lib && !Array.isArray(lib.mz) && lib[d.name]) {
-        var s = normSeries(lib[d.name], 'mz');
-        if (s) renderChart(libBox, drawSpectrum, s);
-      }
-    }
+    // 选中候选谱 → 取后端渲染的谱库质谱图 PNG（与原始质谱图同一套样式 + 缩放/拖动）
+    if (p && d) showLibraryMs(libBox, p, d);
     var detail = {
       rt: selRt && !selRt.disabled ? selRt.value : null,
       spectrumId: d ? d.id : null,
@@ -1648,6 +1666,9 @@
     reset: function () {
       state.raw = state.ml = null;
       state.simTimeline = [];
+      state.selectionSeq++;
+      state.compareSeq++;      // 作废尚未返回的谱库比对结果
+      clearScopedStatus($('compareStatus'));
       stopLoading();
       el.sectionMl.hidden = true;
       [el.chartRawLc, el.chartRawMs, el.chartLibMs, el.chartMlLc, el.chartMlMs, el.chartMlLib]
@@ -2005,6 +2026,11 @@
       return;
     }
     var entry = _getEntryByUuid(state.rawSelectedUuid);
+    var selection = ++state.selectionSeq;
+    state.compareSeq++;
+    stopSimCompare();
+    clearScopedStatus($('compareStatus'));
+    renderSimList(el.simListRaw, null, '正在对齐保留时间…');
     var peak = state.rawSelectedPeak;
     var payload = {
       uuid: state.rawSelectedUuid,
@@ -2016,6 +2042,7 @@
     };
     setScopedStatus(el.rtStatus, 'ing', '正在提交保留时间…');
     LCMS.AskForTime(payload).then(function (res) {
+      if (selection !== state.selectionSeq) return;
       if (res && res.status === 'ok' && res.data && res.data.data) {
         var info = res.data.data;
         var rtAligned = (info.rt_min != null) ? Number(info.rt_min) : rt;
@@ -2025,14 +2052,20 @@
           var sep = info.ms_png_url.indexOf('?') >= 0 ? '&' : '?';
           showChartImage(el.chartRawMs, info.ms_png_url + sep + '_=' + Date.now(), 'ms');
         }
+        state.rawSelectedPeak = { peak_ms1_index: info.peak_ms1_index, rt_min: rtAligned };
+        el.selectRtRaw.value = String(info.peak_ms1_index);
+        refreshAddLibEntry();
+        return loadCompare(payload.uuid, { peak_ms1_index: info.peak_ms1_index, rt_min: rtAligned });
       } else if (res && res.status === 'ok') {
         setScopedStatus(el.rtStatus, 'ok', '保留时间已提交：' + rt + ' min');
+        return loadCompare(payload.uuid, { rt_min: rt });
       } else {
-        setScopedStatus(el.rtStatus, 'ok',
-          '保留时间已记录：' + rt + ' min（预留接口 AskForTime，待后端接入）');
+        throw new Error('保留时间接口未返回可用数据，请检查后端服务');
       }
     }).catch(function (err) {
+      if (selection !== state.selectionSeq) return;
       setScopedStatus(el.rtStatus, 'err', '提交失败：' + (err && err.message ? err.message : err));
+      renderSimList(el.simListRaw, null, '无法比对：保留时间对齐失败');
     });
   }
 
@@ -2500,7 +2533,7 @@
    *  <<< 真实数据接入逻辑（待后端完成）<<<
    * ================================================================ */
 
-  var SIM_COMPARE_DEMO = true;   // true = 演示模式（5 秒确定性动画）；后端就绪后置 false
+  var SIM_COMPARE_DEMO = false;  // true = 演示模式（5 秒确定性动画）；已接入真实比对（GET /api/compare）
   var SIM_DEMO_MS = 5000;        // 演示动画时长：5 秒
 
   // 画布缓冲区尺寸（DPR 适配）：显示尺寸由 CSS 决定，这里只负责绘图缓冲
@@ -2728,15 +2761,77 @@
     return true;
   }
 
-  // 真实数据接入逻辑（当前已按演示需要注释停用；联调时放开并置 SIM_COMPARE_DEMO = false）
-  /* === 真实数据接入（注释停用） ===
-  function pollSimTimeline(uuid) {
-    return fetch('/api/sim-timeline?uuid=' + encodeURIComponent(uuid) + '&scope=me')
-      .then(function (r) { return r.json(); })
-      .then(function (r) { if (r && r.code === 0) setSimTimeline(r.data); })
-      .catch(function (e) { console.warn('[LCMS] setSimTimeline 预留接口未就绪：', e && e.message); });
+  /* ================================================================
+   *  真实比对：GET /api/compare（后端 core/app/route/compare.py）
+   *  把用户质谱（LC-MS 当前选中的峰 / 上传的纯质谱）在谱库中扫描，
+   *  取回相似度前 N 的谱图 → 渲染右侧相似度列表 + 质谱库比对质谱图
+   * ================================================================ */
+  var COMPARE_ENDPOINT = '/api/compare';
+
+  /**
+   * 发起一次谱库比对
+   * @param uuid 上传文件的 uuid
+   * @param opt  { peak_ms1_index, rt_min } LC-MS 下要比对的峰或时间；纯质谱不传
+   */
+  function loadCompare(uuid, opt) {
+    opt = opt || {};
+    if (!uuid) return Promise.resolve();
+    var seq = ++state.compareSeq;   // 并发保护：快速切换峰时只认最后一次请求的结果
+    var peakIdx = (opt.peak_ms1_index == null || opt.peak_ms1_index === '') ? null : Number(opt.peak_ms1_index);
+
+    renderSimList(el.simListRaw, null, '正在比对谱库，请稍候…');
+    updateSimMeter(el.simMeterRaw, null);
+    clearChart(el.chartLibMs);
+    setScopedStatus($('compareStatus'), 'ing', '谱库比对中，首次加载谱库可能较慢…');
+    startSimCompare({ caption: '正在谱库中比对相似度…' });
+    var url = COMPARE_ENDPOINT + '/?uuid=' + encodeURIComponent(uuid) + '&scope=me';
+    if (peakIdx != null && isFinite(peakIdx)) url += '&peak_ms1_index=' + encodeURIComponent(String(peakIdx));
+    else if (opt.rt_min != null) url += '&rt_min=' + encodeURIComponent(String(opt.rt_min));
+
+    return fetch(url, { method: 'GET' })
+      .then(function (resp) {
+        return resp.json().catch(function () {
+          throw new Error('HTTP ' + resp.status + '：服务未返回 JSON，请确认通过后端服务打开页面');
+        }).then(function (r) {
+          if (!resp.ok) {
+            var detail = r && (r.message || r.detail);
+            throw new Error('HTTP ' + resp.status + '：' +
+              (typeof detail === 'string' ? detail : JSON.stringify(detail || '比对请求失败')));
+          }
+          return r;
+        });
+      })
+      .then(function (r) {
+        if (seq !== state.compareSeq) return;                    // 已有更新的比对请求，丢弃本次结果
+        if (!r || r.code !== 0 || !r.data) throw new Error((r && (r.message || r.detail)) || '比对失败');
+        if (!Array.isArray(r.data.similar_spectra)) throw new Error('比对响应缺少 similar_spectra 列表');
+        var data = state.raw || (state.raw = {});
+        data.similar_spectra = r.data.similar_spectra || [];     // 相似度列表：{id, name, similarity}
+        data.library_ms = r.data.library_ms || {};               // 谱名 → 谱库质谱峰数据
+        stopSimCompare();
+        renderSimList(el.simListRaw, fmtSimOptions(data.similar_spectra), '谱库比对完成，未返回候选质谱');
+        setScopedStatus($('compareStatus'), 'ok',
+          '比对完成：' + (r.data.n_scanned == null ? '未知' : r.data.n_scanned) +
+          ' 条谱，返回 ' + data.similar_spectra.length + ' 条结果');
+        try {
+          onSimChange('raw');
+        } catch (err) {
+          // 绘图失败不能抹掉已经取得的相似度结果。
+          console.error('[LCMS] 谱库质谱图渲染失败', err);
+          setScopedStatus($('compareStatus'), 'err', '比对结果已加载，但谱图绘制失败：' + err.message);
+        }
+      })
+      .catch(function (err) {
+        if (seq !== state.compareSeq) return;
+        stopSimCompare();
+        console.error('[LCMS] 谱库比对失败', err);
+        renderSimList(el.simListRaw, null, '谱库比对失败：' + err.message);
+        setScopedStatus($('compareStatus'), 'err', '比对失败，可重新选择文件或保留时间重试');
+        setSimMeterValue(el.simMeterRaw, null);
+        clearChart(el.chartLibMs);
+        setUploadStatus('err', '谱库比对失败：' + err.message);
+      });
   }
-  === 真实数据接入（注释停用） === */
 
   function _getEntryByUuid(uuid) {
     if (!uuid || !state.rawUploaded) return null;
@@ -2753,6 +2848,10 @@
   }
 
   function loadAnalysisAndRender(uuid) {
+    var selection = ++state.selectionSeq;
+    state.compareSeq++;
+    clearScopedStatus($('compareStatus'));
+    renderSimList(el.simListRaw, null, uuid ? '等待原始质谱分析完成…' : '请先选择文件');
     state.rawSelectedUuid = uuid || null;
     state.rawSelectedPeak = null;
     if (!uuid) {
@@ -2784,7 +2883,7 @@
       setSimMeterValue(el.simMeterRaw, null);
       setUploadStatus('ok', '已加载纯质谱图');
       refreshAddLibEntry();
-      return Promise.resolve();
+      return loadCompare(uuid);   // 纯质谱：整张谱 vs 谱库
     }
 
     setRawDisplayMode('LC_MS');
@@ -2795,6 +2894,7 @@
     return fetch(url, { method: 'GET' })
       .then(function (resp) { return resp.json(); })
       .then(function (r) {
+        if (selection !== state.selectionSeq) return;
         if (!r || r.code !== 0 || !r.data) throw new Error((r && r.message) || '分析失败');
         var data = r.data;
         state.raw = data;
@@ -2810,7 +2910,7 @@
           showChartImage(el.chartRawMs, msSrc2, 'ms');
           setUploadStatus('ok', '已加载纯质谱图');
           refreshAddLibEntry();
-          return;
+          return loadCompare(uuid);   // 纯质谱：整张谱 vs 谱库
         }
         if (typeof LCMS.setRawData === 'function') LCMS.setRawData(data);   // 预留接口
         renderRtSelectOptions(data);
@@ -2818,7 +2918,6 @@
         showChartImage(el.chartRawLc, lcSrc + '&_=' + encodeURIComponent(String((data.peaks || []).length)));
         setSimMeterValue(el.simMeterRaw, null);
         clearChart(el.chartRawMs);
-        startSimCompare();   // 相似度比对：文件夹查询动画 + 实时折线图（当前为 5 秒演示）
         if (data.peaks && data.peaks.length > 0) {
           var first = data.peaks[0];
           el.selectRtRaw.value = String(first.peak_ms1_index);
@@ -2829,13 +2928,18 @@
             + '&peak_ms1_index=' + encodeURIComponent(String(first.peak_ms1_index));
           showChartImage(el.chartRawMs, msSrc + '&_=' + encodeURIComponent(String(first.n)), 'ms');
           setUploadStatus('ok', '分析完成：共检测到 ' + data.peaks.length + ' 个液相色谱峰，默认显示第 1 个');
+          loadCompare(uuid, { peak_ms1_index: first.peak_ms1_index });   // 该峰的质谱 vs 谱库 → 相似度列表 + 谱库质谱图
         } else {
+          stopSimCompare();
+          renderSimList(el.simListRaw, null);
           setUploadStatus('ok', '分析完成：未检测到显著液相色谱峰（可尝试调低 peak_window_size）');
         }
         refreshAddLibEntry();   // 分析完成后刷新“加入指定质谱库”可用状态
       })
       .catch(function (err) {
+        if (selection !== state.selectionSeq) return;
         setUploadStatus('err', '分析失败：' + err.message);
+        renderSimList(el.simListRaw, null, '无法比对：' + err.message);
         clearChart(el.chartRawLc);
         clearChart(el.chartRawMs);
         stopSimCompare();
@@ -2868,6 +2972,7 @@
     if (idx === '' || !state.rawSelectedUuid) return;
     var selOpt = el.selectRtRaw.options[el.selectRtRaw.selectedIndex];
     if (!selOpt) return;
+    state.selectionSeq++;
     var peak;
     try { peak = JSON.parse(selOpt.dataset.peak || 'null'); } catch (e) { peak = null; }
     state.rawSelectedPeak = peak;
@@ -2878,6 +2983,9 @@
     if (n) msSrc += '&peak_n=' + encodeURIComponent(String(n));
     msSrc += '&_=' + encodeURIComponent(String(Date.now()));
     showChartImage(el.chartRawMs, msSrc, 'ms');   // 切换质谱：同样是粒子轰击原子核动画
+    renderSimList(el.simListRaw, null);           // 换峰后旧的比对结果作废
+    setSimMeterValue(el.simMeterRaw, null);
+    loadCompare(state.rawSelectedUuid, { peak_ms1_index: idx });   // 重新与该峰的质谱比对
   });
 
   // 页面初始化：

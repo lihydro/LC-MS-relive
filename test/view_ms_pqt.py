@@ -24,8 +24,10 @@ if __name__ == '__main__':
     print(type(list(df['mz_list'])))
     for i in df['ms_relative_intensity_list']:  #两种可遍历对象
         print(i)
-    '''
+    
     #print(df.keys())
     print(df['raw_original_name'][0])       # 此值为物质名
     print(df['mz_list'][0])                 # 此值为mz
     print(df['file_uuid'][0])                   # 此值为uuid
+    '''
+

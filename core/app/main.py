@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from core.app.route import (
     api_router,
+    compare_router,
     file_router,
     upload_lcms_router,
     viewer_lcms_router,
@@ -31,6 +32,7 @@ app.include_router(api_router, prefix="/api")
 # file_router 的 upload 目前仍保留但挂到 /api/legacy/ 避免冲突（历史兼容）。
 app.include_router(upload_lcms_router, prefix="/api")
 app.include_router(viewer_lcms_router, prefix="/api")
+app.include_router(compare_router, prefix="/api")
 app.include_router(file_router, prefix="/api/legacy")
 
 app.mount("/static", StaticFiles(directory=str(TEMPLATE_DIR)), name="static")
@@ -41,7 +43,7 @@ app.mount("/static-temp", StaticFiles(directory=str(TEMP_DIR)), name="static-tem
 
 def _template_resp(name: str) -> FileResponse:
     """统一读取 TEMPLATE_DIR 下的 HTML 文件，避免四处写重复路径。"""
-    return FileResponse(str(TEMPLATE_DIR / name))
+    return FileResponse(str(TEMPLATE_DIR / name), headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/")
