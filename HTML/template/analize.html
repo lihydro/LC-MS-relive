@@ -77,7 +77,31 @@
     filter: drop-shadow(0 0 14px rgba(70,190,255,.35));
     white-space: nowrap;
   }
-  .top-actions { display: flex; gap: 12px; }
+  .top-actions { display: flex; align-items: center; gap: 12px; }
+
+  /* 问号（帮助）图标：全站统一，点击跳转教学引导页 */
+  .icon-btn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    border: 1px solid rgba(95,205,255,.35);
+    background: rgba(12,40,66,.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #7fd8ff;
+    font-size: 19px; font-weight: 700; line-height: 1;
+    text-decoration: none; cursor: pointer; font-family: inherit;
+    transition: all .28s cubic-bezier(.2,.7,.3,1);
+    box-shadow: 0 0 0 rgba(80,200,255,0);
+  }
+  .icon-btn:hover {
+    color: #eafaff;
+    border-color: #6fd8ff;
+    background: rgba(30,120,190,.5);
+    box-shadow: 0 0 20px rgba(80,200,255,.55);
+    transform: scale(1.08);
+  }
+  .icon-btn:active { transform: scale(.96); }
 
   /* ============ 按钮（沿用首页风格，小号化） ============ */
   .btn {
@@ -848,6 +872,7 @@
     <span class="brand-name">液质联用智能谱图分析系统</span>
   </div>
   <nav class="top-actions">
+    <a class="icon-btn" href="teach_menu.html" id="btnHelp" title="帮助" aria-label="帮助">?</a>
     <a class="btn ghost" href="index.html" id="btnBackHome">回到主菜单</a>
     <a class="btn primary" href="saves.html" id="btnViewLibrary">查看质谱库</a>
   </nav>

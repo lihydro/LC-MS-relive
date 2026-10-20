@@ -292,7 +292,7 @@
 
 <div class="topbar">
 
-  <a class="icon-btn" href="#" id="btnHelp" title="帮助" aria-label="帮助">?</a>
+  <a class="icon-btn" href="teach_menu.html" id="btnHelp" title="帮助" aria-label="帮助">?</a>
 
   <button class="icon-btn" id="btnClose" title="退出" aria-label="退出">
     <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
@@ -599,13 +599,10 @@
     }, 260);
   });
 
-  /* 左上角帮助预留接口 */
+  /* 左上角帮助：跳转到教学引导页 */
   document.getElementById('btnHelp').addEventListener('click', function (e) {
-
-    if (this.getAttribute('href') === '#') {
-      e.preventDefault();
-      console.log('[帮助] 请在此处接入帮助页面链接');
-    }
+    e.preventDefault();
+    window.location.href = 'teach_menu.html';
   });
 
   resize();
