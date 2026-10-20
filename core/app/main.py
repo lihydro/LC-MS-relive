@@ -1,5 +1,5 @@
 from pathlib import Path
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse, Response
@@ -36,9 +36,9 @@ app.include_router(compare_router, prefix="/api")
 app.include_router(file_router, prefix="/api/legacy")
 
 app.mount("/static", StaticFiles(directory=str(TEMPLATE_DIR)), name="static")
-# 把 temp/ 目录挂成静态文件：这样后端生成的 LC/MS png 路径，前端 <img src='/static-temp/path/to.png'> 就能访问
-# 同时 viewer_lcms 提供的 /api/plot/lc 返回 FileResponse 也能工作（两种方式互补）
 app.mount("/static-temp", StaticFiles(directory=str(TEMP_DIR)), name="static-temp")
+# 教程页（teach/*.html）用到的真实界面截图 / 谱图图片
+app.mount("/teach/assets", StaticFiles(directory=str(TEMPLATE_DIR / "teach" / "assets")), name="teach-assets")
 
 
 def _template_resp(name: str) -> FileResponse:
@@ -90,6 +90,32 @@ async def upload_page():
 @app.get("/upload.html")
 async def upload_page_html():
     return RedirectResponse(url="/upload", status_code=307)
+
+
+@app.get("/teach_menu")
+async def teach_menu_page():
+    return _template_resp("teach_menu.html")
+
+
+@app.get("/teach_menu.html")
+async def teach_menu_page_html():
+    # 兼容老链接：.html 后缀 → 307 跳转到无后缀路由
+    return RedirectResponse(url="/teach_menu", status_code=307)
+
+
+# teach/ 子目录下的教程页：仅放行白名单内的文件，避免任意文件读取
+TEACH_PAGES = {
+    "teach_aboutus.html",
+    "teach_howtocheck.html",
+    "teach_techniquelearncheck.html",
+}
+
+
+@app.get("/teach/{filename}")
+async def teach_page(filename: str):
+    if filename not in TEACH_PAGES:
+        raise HTTPException(status_code=404, detail=f"未找到教程页面 {filename!r}")
+    return _template_resp(f"teach/{filename}")
 
 
 @app.get("/redirect")

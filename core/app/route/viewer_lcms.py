@@ -322,7 +322,9 @@ async def list_uploaded(
 
 
 @router.get("/analyze/", summary="分析 mzML：返回峰列表（用于液相保留时间下拉 select），不画图")
-async def analyze_upload(
+# 注意：必须用同步 def。analyze_mzml 是阻塞式 CPU/IO 重活（单次约 6s），
+# 若写成 async def 会占死 uvicorn 唯一的事件循环，导致同期页面跳转/静态资源请求被拖延数秒。
+def analyze_upload(
     request: Request,
     uuid: str = Query(..., description="上传后返回的 entry.uuid"),
     scope: str = Query("me"),
@@ -358,7 +360,8 @@ async def analyze_upload(
 
 
 @router.get("/plot/lc", summary="画 LC 图（TIC 原始），返回可直接 <img src='...'> 的文件")
-async def plot_lc(
+# 同步 def：plot_lc_by_uuid 为阻塞式画图（单次约 6s），交由线程池执行，避免阻塞事件循环。
+def plot_lc(
     request: Request,
     uuid: str = Query(...),
     scope: str = Query("me"),
@@ -383,7 +386,8 @@ async def plot_lc(
 
 
 @router.get("/plot/ms", summary="画 MS 图（LC-MS: 传 peak_ms1_index/peak_n；纯 MS: 不传直接画单张）")
-async def plot_ms(
+# 同步 def：内部 analyze_mzml / plot_ms_by_uuid_and_peak_index 均为阻塞重活，交由线程池执行。
+def plot_ms(
     request: Request,
     uuid: str = Query(...),
     scope: str = Query("me"),
@@ -496,7 +500,8 @@ async def ask_for_time(request: Request, req: AskForTimeReq):
 
 
 @router.post("/cleanup-idle-images", summary="清理长时间未活动的图片缓存（只清 .png，保留目录/源文件/manifest）")
-async def cleanup_images(
+# 同步 def：清理需遍历/删除大量文件，交线程池执行。
+def cleanup_images(
     request: Request,
     idle_minutes: float = Query(DEFAULT_IDLE_MINUTES, ge=0.0),
     dry_run: bool = Query(False),
