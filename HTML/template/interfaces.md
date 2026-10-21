@@ -91,6 +91,7 @@ LCMS.setRawData({
 | `LCMS.onAskForTime` | `lcms:ask-for-time` | 手动输入保留时间后点击**"确认"**（详见 §5.1） | `{ uuid, file, rt, unit, peak_ms1_index, peak_n }` |
 | `LCMS.onAddMoreBitch` | `lcms:add-more-bitch` | 弹窗中点击**"确认加入"**（详见 §5.2） | `{ uuid, file, name, library, peak_ms1_index, peak_n, rt_min }` |
 | `LCMS.onSimTimeline` | `lcms:sim-timeline` | 页面调用 `LCMS.setSimTimeline(...)` 时（详见 §5.3） | 同 `setSimTimeline` 入参 |
+| `LCMS.onScanScope` | `lcms:scan-scope` | 点击扫库范围卡片的**"确定"**时（详见 §5.4） | `{ scope, label, isDefault }` |
 
 > **相似度列表交互规则**：单击 = 仅本地预览（高亮选中 + 更新相似度条 + 联动谱库图）；双击 = 确认选择并触发回调，把选中值返回后端。
 
@@ -107,7 +108,7 @@ LCMS.onRawSelectChanged = function (sel) {
 
 ---
 
-## 5. 预留接口（本次新增：AskForTime / AddMoreBitch / setSimTimeline）
+## 5. 预留接口（本次新增：AskForTime / AddMoreBitch / setSimTimeline / setScanScope）
 
 > 这些接口**当前只在前端实现**：页面已在 `window.LCMS` 上暴露方法、并派发 DOM 事件；后端可随后按下方"建议端点"接入。
 > 接口未接入时页面**不会报错**，仅在状态区提示"预留接口待后端接入"（方法返回 `status: 'pending'`）。
@@ -203,6 +204,39 @@ LCMS.onAddMoreBitch = function (p) {
 
 ---
 
+### 5.4 `LCMS.setScanScope(val?)` — 选择扫库范围（针对性扫库）
+
+**触发位置**：侧栏「**选择扫库范围**」卡片（位于「加入指定质谱库」与「质谱对比相似度」两卡片之间）的**下拉框 + "确定"按钮**。
+
+**用途**：让用户在比对前指定**只在某个谱库内检索**（针对性扫库），而不是每次都扫全部谱库。谱库清单与 `saves.html` **共用同一份来源**——内置两库固定，用户自建库读自 `localStorage` 的 `lcms.libs.v1`（见 `saves.md` §8.2）。
+
+| 下拉选项 | 提交值 `scope` | 说明 |
+|---|---|---|
+| 默认谱库（全部） | `'__default__'` | **默认选中**。完全沿用改动前的行为：按后端默认数据集整体比对，**不改变任何既有请求** |
+| 全扫（所有谱库） | `'__all__'` | 遍历全部谱库检索 |
+| 内置/自建谱库（逐个列出） | 谱库 `type`（如 `ass` / `bitch` / `lib…`） | 仅在该谱库内检索 |
+
+- **接口签名**：`LCMS.setScanScope(val?)` → 返回 `{ scope, label, isDefault, options: [{ type, label }] }`
+  - `val` 省略时**只读取**当前范围与可选项，不改变选择；
+  - `val` 传 `'__default__'` / `'__all__'` / 任一谱库 `type` 时，写入选择并触发回调。
+- **回调 / 事件**：`LCMS.onScanScope({ scope, label, isDefault })` 或 `document` 上的 `lcms:scan-scope`（`event.detail` 同）。
+- **后端接入点**：后端在收到比对请求（`GET /api/compare/`）时，可新增一个可选查询参数（建议 `library` 或 `scope_type`）承接该值；`'__default__'` 时按原逻辑处理即可。**在接入前，本控件只记录与广播选择，不影响既有比对结果，也不会报错。**
+- **谱库清单刷新时机**：下拉框获得焦点 / 鼠标按下（展开）时按最新 `lcms.libs.v1` 重建选项，因此在 `saves.html` 新建的库回到本页即可选到。
+
+```js
+// 示例：让比对只在「黄酮类标准品谱库」内进行
+LCMS.onScanScope = function (s) {
+  // s = { scope: 'lib_a1b2c3', label: '黄酮类标准品谱库', isDefault: false }
+  fetch('/api/compare/?uuid=' + uuid + '&library=' + encodeURIComponent(s.scope));
+};
+
+// 示例：读取当前可选的谱库范围
+var cur = LCMS.setScanScope();   // 不传参 = 只读
+console.log(cur.label, cur.options);
+```
+
+---
+
 ## 6. 关键 DOM 锚点
 
 | id | 位置 |
@@ -223,6 +257,7 @@ LCMS.onAddMoreBitch = function (p) {
 | `simListMl` | 下半区：相似度滚动列表 |
 | `inputRtRaw` / `btnRtConfirm` / `rtStatus` | 保留时间卡片下方：手动输入框 / "确认"按钮 / 状态区（预留接口 `AskForTime`） |
 | `btnAddToLib` / `addLibStatus` | 侧栏"加入指定质谱库"卡片：入口按钮 / 状态区（预留接口 `AddMoreBitch`） |
+| `selectScanScope` / `btnScanScope` / `scanScopeStatus` | 侧栏"选择扫库范围"卡片：谱库下拉 / "确定"按钮 / 当前范围状态区（详见 §5.4） |
 | `addLibModal` / `addLibInfo` / `addLibName` / `addLibSelect` / `addLibModalStatus` / `btnAddLibConfirm` / `btnAddLibCancel` | "重命名并加入质谱库"弹窗：遮罩容器 / 来源信息 / 名称输入 / 目标谱库下拉 / 状态区 / 确认按钮 / 取消按钮 |
 | `.chart-body .wait-layer` | 等待动画图层（覆盖在对应 `.chart-body` 内，`data-kind="lc" / "ms" / "sim"`，不改变显示框尺寸） |
 | `.chart-body .wait-layer[data-kind="sim"] .sim-line` | 相似度折线画布容器（`#chartLibMs` 内的前景折线图，`canvas` 由 JS 插入） |

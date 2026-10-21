@@ -297,6 +297,8 @@
   /* --- 加入质谱库（预留接口 AddMoreBitch） --- */
   .add-lib-btn { width: 100%; }
   .add-lib-btn[disabled] { opacity: .42; cursor: not-allowed; pointer-events: none; }
+  .scope-btn { width: 100%; margin-top: 10px; }
+  .scope-card .upload-status { margin-top: 8px; }
 
   /* --- 通用弹窗 --- */
   .modal-mask {
@@ -968,6 +970,18 @@
           </button>
           <div class="upload-status" id="addLibStatus"></div>
         </div>
+        <div class="menu-card scope-card">
+          <label for="selectScanScope">选择扫库范围</label>
+          <p class="menu-desc">默认按谱库整体比对；也可只扫某个指定谱库</p>
+          <div class="select-wrap">
+            <select id="selectScanScope">
+              <option value="__default__">默认谱库（全部）</option>
+              <option value="__all__">全扫（所有谱库）</option>
+            </select>
+          </div>
+          <button type="button" class="btn primary scope-btn" id="btnScanScope">确定</button>
+          <div class="upload-status show ing" id="scanScopeStatus">当前：默认谱库</div>
+        </div>
         <div class="menu-card">
           <label>质谱对比相似度</label>
           <p class="menu-desc">谱库中与目标质谱相似的候选质谱</p>
@@ -1170,7 +1184,10 @@
     addLibSelect: $('addLibSelect'),
     addLibModalStatus: $('addLibModalStatus'),
     btnAddLibConfirm: $('btnAddLibConfirm'),
-    btnAddLibCancel: $('btnAddLibCancel')
+    btnAddLibCancel: $('btnAddLibCancel'),
+    selectScanScope: $('selectScanScope'),
+    btnScanScope: $('btnScanScope'),
+    scanScopeStatus: $('scanScopeStatus')
   };
   el.lcCardRaw   = _closestCard(el.chartRawLc, 'chart-card');
   el.rtMenuRaw   = _closestCard(el.selectRtRaw, 'menu-card');
@@ -1187,6 +1204,9 @@
     selectionSeq: 0,          // 文件、峰或手动时间变化时作废旧的分析响应
     compareSeq: 0             // 谱库比对请求序号：只认最后一次请求的结果
   };
+
+  // state.scanScope：扫库范围选择（'__default__' = 沿用默认谱库，其余为 saves.html 中的谱库 type）
+  state.scanScope = state.scanScope || '__default__';
 
   // ---------- 工具：base64(JSON) 自动解码 ----------
   function decodePayload(p) {
@@ -1568,6 +1588,86 @@
     });
   }
 
+  // ================= 扫库范围（针对性扫库） =================
+  /* 与 saves.html 共用同一份谱库清单：内置两库固定，自建库存在 localStorage 的 lcms.libs.v1。
+     默认项 '__default__' 完全沿用改动前的行为（按默认数据集整体比对），不改变任何既有请求。 */
+  var BUILTIN_LIBS = [
+    { type: 'ass',   label: 'LC-GC谱库' },
+    { type: 'bitch', label: '单质谱谱库' }
+  ];
+
+  function readSavedLibs() {
+    try {
+      var raw = localStorage.getItem('lcms.libs.v1');
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function scanScopeLabel(val) {
+    if (!val || val === '__default__') return '默认谱库';
+    if (val === '__all__') return '全扫（所有谱库）';
+    var all = BUILTIN_LIBS.concat(readSavedLibs());
+    for (var i = 0; i < all.length; i++) {
+      if (all[i] && all[i].type === val) return all[i].label || val;
+    }
+    return val;
+  }
+
+  /** 用当前谱库清单重建下拉选项，尽量保留已选项 */
+  function fillScanScopeOptions(keepVal) {
+    var sel = el.selectScanScope;
+    if (!sel) return;
+    var want = keepVal || state.scanScope || '__default__';
+    sel.innerHTML = '';
+
+    var opt0 = document.createElement('option');
+    opt0.value = '__default__';
+    opt0.textContent = '默认谱库（全部）';
+    sel.appendChild(opt0);
+
+    var optAll = document.createElement('option');
+    optAll.value = '__all__';
+    optAll.textContent = '全扫（所有谱库）';
+    sel.appendChild(optAll);
+
+    BUILTIN_LIBS.concat(readSavedLibs()).forEach(function (lib) {
+      if (!lib || !lib.type) return;
+      var o = document.createElement('option');
+      o.value = lib.type;
+      o.textContent = lib.label || lib.type;
+      sel.appendChild(o);
+    });
+
+    var exists = false;
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === want) { exists = true; break; }
+    }
+    sel.value = exists ? want : '__default__';
+  }
+
+  /** 确定扫库范围：记录 + 提示 + 对外广播（不改动既有比对请求） */
+  function applyScanScope(val) {
+    state.scanScope = val || '__default__';
+    var isDefault = state.scanScope === '__default__';
+    if (el.scanScopeStatus) {
+      el.scanScopeStatus.textContent = '当前：' + scanScopeLabel(state.scanScope);
+      el.scanScopeStatus.className = 'upload-status show ' + (isDefault ? 'ing' : 'ok');
+    }
+    emit('lcms:scan-scope', {
+      scope: state.scanScope,
+      label: scanScopeLabel(state.scanScope),
+      isDefault: isDefault
+    });
+    if (typeof LCMS.onScanScope === 'function') {
+      LCMS.onScanScope({
+        scope: state.scanScope,
+        label: scanScopeLabel(state.scanScope),
+        isDefault: isDefault
+      });
+    }
+  }
+
   // ================= 对外接口 =================
   var LCMS = {
 
@@ -1607,6 +1707,35 @@
 
     startLoading: startLoading,
     stopLoading: stopLoading,
+
+    /**
+     * 新增接口 setScanScope：设置 / 读取扫库范围
+     * @param val 可选。'__default__'（默认谱库整体比对）| 'all'（全扫）| 谱库 type（针对性扫该库）
+     *            省略时仅返回当前范围对象，不改变选择
+     * @return {scope, label, isDefault, options:[{type,label}]}
+     */
+    setScanScope: function (val) {
+      fillScanScopeOptions();
+      if (val != null) {
+        fillScanScopeOptions(val);
+        applyScanScope(el.selectScanScope ? el.selectScanScope.value : val);
+      }
+      var opts = [];
+      if (el.selectScanScope) {
+        for (var i = 0; i < el.selectScanScope.options.length; i++) {
+          opts.push({
+            type: el.selectScanScope.options[i].value,
+            label: el.selectScanScope.options[i].textContent
+          });
+        }
+      }
+      return {
+        scope: state.scanScope,
+        label: scanScopeLabel(state.scanScope),
+        isDefault: state.scanScope === '__default__',
+        options: opts
+      };
+    },
 
     /**
      * 预留接口 setSimTimeline：相似度比对实时折线图
@@ -1726,7 +1855,8 @@
     onUpload: null,
     onAskForTime: null,      // ← 预留接口 AskForTime
     onAddMoreBitch: null,    // ← 预留接口 AddMoreBitch
-    onSimTimeline: null      // ← 预留接口 setSimTimeline（相似度实时折线）
+    onSimTimeline: null,     // ← 预留接口 setSimTimeline（相似度实时折线）
+    onScanScope: null        // ← 新增：扫库范围变更回调
   };
   window.LCMS = LCMS;
 
@@ -1745,6 +1875,18 @@
 
   el.selectRtRaw.addEventListener('change', function () { onSimChange('raw'); });
   el.selectRtMl.addEventListener('change',  function () { onSimChange('ml'); });
+
+  // 扫库范围：下拉展开时按最新谱库清单刷新，点「确定」记录选择
+  (function bindScanScope() {
+    var sel = el.selectScanScope;
+    if (!sel || !el.btnScanScope) return;
+    fillScanScopeOptions();
+    sel.addEventListener('focus', function () { fillScanScopeOptions(); });
+    sel.addEventListener('mousedown', function () { fillScanScopeOptions(); });
+    el.btnScanScope.addEventListener('click', function () {
+      applyScanScope(sel.value);
+    });
+  })();
   bindSimList(el.simListRaw, 'raw');
   bindSimList(el.simListMl,  'ml');
 

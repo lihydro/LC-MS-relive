@@ -108,6 +108,9 @@ TEACH_PAGES = {
     "teach_aboutus.html",
     "teach_howtocheck.html",
     "teach_techniquelearncheck.html",
+    "teach_managedata.html",
+    "teach_trainyourself.html",
+    "teach_usage.html",
 }
 
 

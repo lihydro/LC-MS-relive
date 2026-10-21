@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -36,26 +36,61 @@
   }
 
   /* ============ 顶栏（复刻 teach_menu.html） ============ */
+  @keyframes topbarFadeDown {
+    from { opacity: 0; transform: translateY(-18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes topbarScan {
+    0%   { transform: translateX(-60%); }
+    100% { transform: translateX(60%); }
+  }
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+  }
+  @keyframes nameShimmer {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 220% 50%; }
+  }
+
   .topbar {
     position: fixed; top: 0; left: 0; right: 0; z-index: 50;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 26px;
-    background: linear-gradient(180deg, rgba(4,14,26,.82), rgba(4,14,26,.55));
-    border-bottom: 1px solid rgba(95,205,255,.16);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    padding: 14px 28px;
+    background: linear-gradient(180deg, rgba(2,9,18,.94), rgba(4,14,26,.80));
+    border-bottom: 1px solid rgba(95,205,255,.22);
+    backdrop-filter: blur(16px) saturate(1.5);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 26px rgba(0,0,0,.4);
+    animation: topbarFadeDown .6s cubic-bezier(.2,.7,.3,1) both;
   }
-  .top-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
-  .brand-mini { display: flex; align-items: center; gap: 14px; perspective: 420px; }
+  /* 顶部流光光带 */
+  .topbar::after {
+    content: ""; position: absolute; left: -60%; right: -60%; top: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, rgba(150,233,255,.55) 40%, rgba(110,255,205,.45) 55%, transparent);
+    filter: blur(1.5px);
+    animation: topbarScan 5s linear infinite;
+    pointer-events: none;
+  }
+  .top-left { display: flex; align-items: center; gap: 16px; min-width: 0; z-index: 1; }
+  .brand-mini {
+    display: flex; align-items: center; gap: 14px; perspective: 420px;
+    text-decoration: none; transition: transform .3s ease;
+  }
+  .brand-mini:hover { transform: scale(1.05) translateY(-1px); }
   .brand-mark-mini {
     width: 32px; height: 48px; flex: none;
     background: linear-gradient(180deg, #ffffff 0%, #b9ecff 52%, #4fb8e8 100%);
     -webkit-mask: var(--brand-logo) center/contain no-repeat;
             mask: var(--brand-logo) center/contain no-repeat;
-    filter: drop-shadow(0 0 9px rgba(120,220,255,.55));
+    filter: drop-shadow(0 0 14px rgba(120,220,255,.65));
     transform-style: preserve-3d;
-    animation: logoSway 5.6s ease-in-out infinite, logoBlink 8.5s ease-in-out infinite;
+    animation: logoFloat 4.2s ease-in-out infinite,
+               logoSway 5.6s ease-in-out infinite,
+               logoBlink 8.5s ease-in-out infinite;
+    transition: filter .3s ease;
   }
+  .brand-mini:hover .brand-mark-mini { filter: drop-shadow(0 0 20px rgba(120,220,255,.9)); }
   @keyframes logoSway {
     0%, 100% { transform: rotateY(-14deg); }
     50%      { transform: rotateY(14deg); }
@@ -67,13 +102,15 @@
   .brand-name {
     font-size: 17px; font-weight: 600;
     letter-spacing: .18em; text-indent: .18em;
-    background: linear-gradient(180deg, #ffffff 0%, #b9ecff 52%, #4fb8e8 100%);
+    background: linear-gradient(90deg, #ffffff 0%, #c3f3ff 30%, #6effcd 50%, #c3f3ff 70%, #ffffff 100%);
+    background-size: 220% 100%;
     -webkit-background-clip: text; background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 0 14px rgba(70,190,255,.35));
+    filter: drop-shadow(0 0 18px rgba(70,190,255,.45));
     white-space: nowrap;
+    animation: nameShimmer 5s linear infinite;
   }
-  .top-actions { display: flex; align-items: center; gap: 12px; flex: none; }
+  .top-actions { display: flex; align-items: center; gap: 12px; flex: none; z-index: 1; }
 
   /* ============ 按钮 ============ */
   .btn {
@@ -92,14 +129,23 @@
     transition: all .3s cubic-bezier(.2,.7,.3,1);
     white-space: nowrap;
   }
+  .btn::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,.45) 50%, transparent 75%);
+    transform: translateX(-130%);
+    transition: transform .85s ease;
+    pointer-events: none;
+  }
+  .btn:hover::before { transform: translateX(130%); }
   .btn.back-nav {
-    border-color: rgba(110,255,205,.45);
+    border-color: rgba(110,255,205,.5);
     color: #cffdf0;
   }
   .btn.back-nav:hover {
     border-color: #6effcd;
-    background: linear-gradient(180deg, rgba(24,110,90,.6), rgba(10,50,42,.6));
-    box-shadow: 0 0 22px rgba(110,255,205,.4);
+    background: linear-gradient(180deg, rgba(24,110,90,.65), rgba(10,50,42,.65));
+    box-shadow: 0 0 28px rgba(110,255,205,.55), inset 0 0 14px rgba(110,255,205,.15);
+    transform: translateY(-3px) scale(1.03);
   }
   .btn.primary {
     color: #04141f; font-weight: 700;
@@ -107,17 +153,17 @@
     background: linear-gradient(180deg, #96e9ff 0%, #3bbaf0 100%);
     box-shadow: 0 0 18px rgba(70,190,255,.5), inset 0 1px 0 rgba(255,255,255,.7);
   }
-  .btn:hover { transform: translateY(-2px); }
-  .btn.primary:hover { box-shadow: 0 0 34px rgba(95,215,255,.9), inset 0 1px 0 rgba(255,255,255,.7); }
-  .btn:active { transform: translateY(-1px) scale(.985); }
-  .btn.primary::before {
-    content: ""; position: absolute; inset: 0;
-    background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,.75) 50%, transparent 75%);
-    transform: translateX(-130%);
-    transition: transform .85s ease;
-    pointer-events: none;
+  .btn.primary:hover {
+    box-shadow: 0 0 44px rgba(95,215,255,1.0), inset 0 1px 0 rgba(255,255,255,.7);
+    transform: translateY(-3px) scale(1.04);
   }
-  .btn.primary:hover::before { transform: translateX(130%); }
+  .btn:hover {
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: 0 0 22px rgba(70,190,255,.45);
+    border-color: #6fd8ff;
+  }
+  .btn:active { transform: translateY(-1px) scale(.985); }
+
 
   /* ============ 页面主体 ============ */
   .page {
@@ -388,18 +434,94 @@
   }
 
   /* ---------- 截图上的编号热区 ---------- */
+  /* ---------- 截图编号热区：圆→圆角矩形 拓扑形变 ---------- */
+  /*
+     关键锚点：常态 .hot 用 transform: translate(-50%, -50%)
+     把圆心精确钉在 left/top 百分比坐标上。
+     展开态通过 transform 的 X/Y 从 -50% 过渡到 0，
+     让左上角几乎原地不动，形状向右下方"吹"出来。
+     圆角从 50% 过渡到 14px = 圆形→圆角矩形 拓扑形变。
+  */
+  /* ---------- 截图编号热区：点击用 fixed 脱离父容器 overflow ---------- */
   .hot {
-    position: absolute; z-index: 4; width: 26px; height: 26px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 13px; font-weight: 700; color: #04141f;
-    background: linear-gradient(180deg, #96e9ff, #6effcd);
-    transform: translate(-50%, -50%); pointer-events: none;
-    animation: numPulse 2.8s ease-in-out infinite;
+    position: absolute; z-index: 9999;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    pointer-events: auto; cursor: pointer;
+    background: linear-gradient(180deg, #96e9ff, #3bbaf0);
+    box-shadow: 0 0 20px rgba(70,190,255,.65);
+    transform: translate(-50%, -50%);
+    transition:
+      width          .55s cubic-bezier(.2,.8,.25,1.1),
+      height         .55s cubic-bezier(.2,.8,.25,1.1),
+      border-radius  .55s cubic-bezier(.2,.8,.25,1.1),
+      background     .45s ease,
+      box-shadow     .45s ease,
+      transform      .55s cubic-bezier(.2,.8,.25,1.1),
+      padding        .45s ease;
+    overflow: visible;
   }
-  .hot::after {
-    content: ""; position: absolute; inset: -5px; border-radius: 50%;
-    border: 1.5px solid rgba(110, 255, 205, .7);
-    animation: haloRing 2.8s ease-out infinite;
+  .hot::before {
+    content: ""; position: absolute; inset: -7px; border-radius: 50%;
+    border: 1.8px solid rgba(110,255,205,.75);
+    animation: hotRing 2.2s ease-out infinite;
+    transition: opacity .28s ease;
+  }
+  @keyframes hotRing {
+    0%   { transform: scale(.7);  opacity: 1; }
+    100% { transform: scale(1.6);  opacity: 0; }
+  }
+  .hot-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 7px;
+    border-radius: inherit;
+    overflow: hidden;
+    transition: padding .45s ease, font-size .45s ease, color .45s ease;
+  }
+  .hot-label .txt-num {
+    font-size: 18px; font-weight: 800; color: #04141f; flex: none;
+    transition: opacity .26s ease, transform .32s ease;
+  }
+  .hot-label .txt-in {
+    font-size: 18px; font-weight: 500; color: #eafaff; line-height: 1.95;
+    letter-spacing: .02em; display: block;
+    max-width: 0; max-height: 0; opacity: 0;
+    transform: translateY(4px); overflow: hidden;
+    transition:
+      max-width  .50s cubic-bezier(.2,.8,.25,1.1) .04s,
+      max-height .50s ease    .04s,
+      opacity    .32s ease    .04s,
+      transform  .36s ease    .04s;
+  }
+
+  /* ========== 展开态：JS 注入 fixed + 具体像素尺寸触发过渡动画 ========== */
+  .hot.expanded {
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(9,30,48,.97), rgba(5,16,28,.97));
+    border: 1.2px solid rgba(110,255,205,.7);
+    box-shadow: 0 0 40px rgba(110,255,205,.82), 0 20px 50px rgba(0,0,0,.6);
+    z-index: 100000;
+    animation: none;
+  }
+  .hot.expanded::before { opacity: 0; animation: none; }
+  .hot.expanded .hot-label {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 0;
+    overflow: visible;
+  }
+  .hot.expanded .hot-label .txt-num { opacity: 0; transform: translateX(-12px); }
+  .hot.expanded .hot-label .txt-in {
+    opacity: 1; transform: translateY(0);
+    max-width: 600px; max-height: 400px;
+    line-height: 1.95; letter-spacing: .02em;
+    overflow: visible; white-space: normal; word-break: break-word;
+  }
+
+  @keyframes hotPulse {
+    0%,100% { box-shadow: 0 0 14px rgba(70,190,255,.55); }
+    50%     { box-shadow: 0 0 28px rgba(110,255,205,.8); }
   }
 
   /* ---------- 小贴士（左边框呼吸 + 图标摇摆） ---------- */
@@ -750,9 +872,9 @@
         <div class="shot-body">
           <div class="shot-layer">
             <img src="assets/shot_02_analize_raw.png" alt="分析主界面截图：左侧从上到下是液相色谱图、原始质谱图、质谱库比对质谱图三个图框，右侧是选择上传谱图、已上传文件、液相色谱保留时间、加入指定质谱库、质谱对比相似度五张卡片">
-            <span class="hot" style="left:79%; top:32%;">①</span>
-            <span class="hot" style="left:79%; top:40%;">②</span>
-            <span class="hot" style="left:79%; top:50%;">③</span>
+            <span class="hot" style="left:79%; top:32%;" data-n="1"></span>
+            <span class="hot" style="left:79%; top:40%;" data-n="2"></span>
+            <span class="hot" style="left:79%; top:50%;" data-n="3"></span>
           </div>
         </div>
       </div>
@@ -793,9 +915,9 @@
         <div class="shot-body zoomable" style="--zx:86%; --zy:31%; --zs:1.15;">
           <div class="shot-layer">
             <img src="assets/shot_02_analize_raw.png" alt="局部放大：选择上传谱图卡片，包含液质联用谱图与单质谱两个切换按钮、点击选择文件虚线框和上传到系统按钮">
-            <span class="hot" style="left:79%; top:32%;">①</span>
-            <span class="hot" style="left:79%; top:40%;">②</span>
-            <span class="hot" style="left:79%; top:44.5%;">③</span>
+            <span class="hot" style="left:79%; top:32%;" data-n="1"></span>
+            <span class="hot" style="left:79%; top:40%;" data-n="2"></span>
+            <span class="hot" style="left:79%; top:44.5%;" data-n="3"></span>
           </div>
           <span class="zoom-tag">鼠标移入即可推近</span>
         </div>
@@ -827,8 +949,8 @@
         <div class="shot-body zoomable" style="--zx:86%; --zy:49%; --zs:1.15;">
           <div class="shot-layer">
             <img src="assets/shot_02_analize_raw.png" alt="局部放大：已上传文件留存卡片，下拉框中显示的文件名为 18.mzML，大小 217.76 MB，日期 2026-10-11">
-            <span class="hot" style="left:79%; top:46%;">①</span>
-            <span class="hot" style="left:79%; top:50%;">②</span>
+            <span class="hot" style="left:79%; top:46%;" data-n="1"></span>
+            <span class="hot" style="left:79%; top:50%;" data-n="2"></span>
           </div>
           <span class="zoom-tag">鼠标移入即可推近</span>
         </div>
@@ -893,7 +1015,7 @@
       <h3 class="sub-title">图框右下角那两个小控件</h3>
       <ul class="ulist">
         <li><span class="kbd">100%</span> —— 当前的显示缩放比例。<b>100% 就是原始大小</b>，没有放大也没有缩小。</li>
-        <li><span class="kbd">重置</span> —— 点一下，把图恢复到刚打开时的样子。你把图拖乱了、放太大了，点它就能一键还原。</li>
+        <li><span class="kbd">重置</span> —— 点击即可将图恢复到刚打开时的样子。你把图拖乱了、放太大了，点击即可一键还原。</li>
       </ul>
       <div class="tip">
         <span class="tip-ico" aria-hidden="true">
@@ -1002,9 +1124,9 @@
         <div class="shot-body">
           <div class="shot-layer">
             <img src="assets/shot_08_analize_lib.png" alt="分析界面截图：左下方是质谱库比对质谱图框，右下方是质谱对比相似度卡片，列出 Caffeine 95.2%、Theobromine 87.4% 等候选化合物与相似度百分比">
-            <span class="hot" style="left:36%; top:80%;">①</span>
-            <span class="hot" style="left:80%; top:94%;">②</span>
-            <span class="hot" style="left:92%; top:93%;">③</span>
+            <span class="hot" style="left:36%; top:80%;" data-n="1"></span>
+            <span class="hot" style="left:80%; top:94%;" data-n="2"></span>
+            <span class="hot" style="left:92%; top:93%;" data-n="3"></span>
           </div>
         </div>
       </div>
@@ -1020,8 +1142,8 @@
         <div class="shot-body zoomable" style="--zx:86%; --zy:92%; --zs:1.2;">
           <div class="shot-layer">
             <img src="assets/shot_08_analize_lib.png" alt="局部放大：质谱对比相似度卡片，顶部显示比对完成 13106 条谱返回 10 条结果，下面列出 Caffeine 95.2% 与 Theobromine 87.4% 等候选">
-            <span class="hot" style="left:80%; top:94%;">①</span>
-            <span class="hot" style="left:92%; top:93%;">②</span>
+            <span class="hot" style="left:80%; top:94%;" data-n="1"></span>
+            <span class="hot" style="left:92%; top:93%;" data-n="2"></span>
           </div>
           <span class="zoom-tag">鼠标移入即可推近</span>
         </div>
@@ -1033,7 +1155,7 @@
     <div class="steps reveal">
       <div class="step">
         <div class="step-num">1</div>
-        <div class="step-txt">在「质谱对比相似度」名单里，<b>点一下你想核对的那个候选化合物</b>（比如点 Caffeine）。</div>
+        <div class="step-txt">在「质谱对比相似度」名单里，<b>点击你要核对的那个候选化合物</b>（比如点 Caffeine）。</div>
       </div>
       <div class="step">
         <div class="step-num">2</div>
@@ -1189,7 +1311,7 @@
     </p>
 
     <div class="card reveal">
-      <p class="body-p">下面就是那个按钮和它展开的面板，点一下试试——</p>
+      <p class="body-p">下面就是那个按钮和它展开的面板，点击即可体验——</p>
       <div class="shot" style="position:relative;">
         <div class="shot-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">127.0.0.1:5000/analize　·　质谱库比对质谱图（LIBRARY）</span></div>
         <div class="shot-body">
@@ -1209,32 +1331,36 @@
           <div class="mol-box">
             <h5>二维键线式（骨架结构）</h5>
             <!-- 黄嘌呤 / 咖啡因骨架示意：键线式中碳原子与其上的氢默认省略，只标出杂原子 -->
-            <svg class="bond2d" viewBox="0 0 240 210" role="img" aria-label="咖啡因二维键线式示意：一个六元环与一个五元环稠合的双环骨架，标出氮原子、两个羰基氧和三个甲基">
-              <!-- 六元环 -->
-              <path d="M60 62 L100 38 L140 62 L140 106 L100 130 L60 106 Z" fill="none" stroke="#9fe4ff" stroke-width="1.8" stroke-linejoin="round"/>
-              <!-- 五元环（稠合在右侧） -->
-              <path d="M140 62 L178 70 L172 110 L132 118" fill="none" stroke="#9fe4ff" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M132 118 L140 106" fill="none" stroke="#9fe4ff" stroke-width="1.8"/>
-              <!-- C2=O 双键 -->
-              <path d="M100 38 L100 14" stroke="#ff8a8a" stroke-width="1.8"/>
-              <path d="M105 38 L105 14" stroke="#ff8a8a" stroke-width="1.8"/>
-              <text x="100" y="11" fill="#ff8a8a" font-size="13" font-family="Consolas, monospace" text-anchor="middle">O</text>
-              <!-- C6=O 双键 -->
-              <path d="M60 106 L38 140" stroke="#ff8a8a" stroke-width="1.8"/>
-              <path d="M64 110 L42 144" stroke="#ff8a8a" stroke-width="1.8"/>
-              <text x="34" y="156" fill="#ff8a8a" font-size="13" font-family="Consolas, monospace" text-anchor="middle">O</text>
-              <!-- 杂原子标注 -->
-              <text x="48" y="60" fill="#8fd0ff" font-size="13" font-family="Consolas, monospace" text-anchor="middle">N</text>
-              <text x="140" y="58" fill="#8fd0ff" font-size="13" font-family="Consolas, monospace" text-anchor="middle">N</text>
-              <text x="186" y="68" fill="#8fd0ff" font-size="13" font-family="Consolas, monospace" text-anchor="middle">N</text>
-              <text x="170" y="124" fill="#8fd0ff" font-size="13" font-family="Consolas, monospace" text-anchor="middle">N</text>
-              <!-- 三个甲基取代 -->
-              <path d="M60 62 L30 36" stroke="#9fe4ff" stroke-width="1.8"/>
-              <text x="20" y="30" fill="#6effcd" font-size="11" font-family="Consolas, monospace" text-anchor="middle">CH₃</text>
-              <path d="M140 62 L140 28" stroke="#9fe4ff" stroke-width="1.8"/>
-              <text x="140" y="22" fill="#6effcd" font-size="11" font-family="Consolas, monospace" text-anchor="middle">CH₃</text>
-              <path d="M172 110 L176 146" stroke="#9fe4ff" stroke-width="1.8"/>
-              <text x="180" y="160" fill="#6effcd" font-size="11" font-family="Consolas, monospace" text-anchor="middle">CH₃</text>
+            <svg class="bond2d" viewBox="0 0 260 220" role="img" aria-label="咖啡因标准二维键线式：黄嘌呤双环骨架，N1/N3/N7 三个甲基，C2/C6 两个羰基">
+              <!-- 嘧啶六元环（稠合环下方 + 咪唑五元环右侧） -->
+              <path d="M 78 66  L 115 44  L 155 48  L 173 86  L 150 122  L 105 114" fill="none" stroke="#9fe4ff" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M 105 114  L  78 66" fill="none" stroke="#9fe4ff" stroke-width="2.2" stroke-linejoin="round"/>
+              <!-- 咪唑五元环（稠合在嘧啶的 C4-C5 上，共享右边那条边 L173,86→150,122） -->
+              <path d="M 173 86  L 214 72  L 228 106  L 200 128" fill="none" stroke="#9fe4ff" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M 200 128  L 150 122" fill="none" stroke="#9fe4ff" stroke-width="2.2" stroke-linejoin="round"/>
+              <!-- C2=O 双键（嘧啶环顶部 C2=O） -->
+              <path d="M 112 42  L 106 18" stroke="#ff8a8a" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 118 42  L 112 18" stroke="#ff8a8a" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- C6=O 双键（嘧啶环左下 C6=O） -->
+              <path d="M 103 116  L  79 134" stroke="#ff8a8a" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 107 121  L  83 139" stroke="#ff8a8a" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- N1-CH3（嘧啶左上 N1 的甲基取代） -->
+              <path d="M  78 66  L  52 48" stroke="#6effcd" stroke-width="2.0" stroke-linecap="round"/>
+              <!-- N3-CH3（嘧啶右上 N3 的甲基取代） -->
+              <path d="M 155 48  L 178 28" stroke="#6effcd" stroke-width="2.0" stroke-linecap="round"/>
+              <!-- N7-CH3（咪唑右上 N7 的甲基取代） -->
+              <path d="M 214 72  L 228 46" stroke="#6effcd" stroke-width="2.0" stroke-linecap="round"/>
+              <!-- 杂原子标注（只标 N、O；C 与 H 按键线式惯例省略） -->
+              <text x=" 92" y=" 78" fill="#8fd0ff" font-size="14" font-family="Consolas, monospace" text-anchor="middle">N</text>
+              <text x="142" y=" 40" fill="#8fd0ff" font-size="14" font-family="Consolas, monospace" text-anchor="middle">N</text>
+              <text x="186" y=" 74" fill="#8fd0ff" font-size="14" font-family="Consolas, monospace" text-anchor="middle">N</text>
+              <text x="206" y="120" fill="#8fd0ff" font-size="14" font-family="Consolas, monospace" text-anchor="middle">N</text>
+              <text x=" 99" y=" 15" fill="#ff8a8a" font-size="14" font-family="Consolas, monospace" text-anchor="middle">O</text>
+              <text x=" 69" y="148" fill="#ff8a8a" font-size="14" font-family="Consolas, monospace" text-anchor="middle">O</text>
+              <!-- 三个甲基标签 -->
+              <text x=" 42" y=" 42" fill="#6effcd" font-size="12" font-family="Consolas, monospace" text-anchor="middle">CH₃</text>
+              <text x="186" y=" 22" fill="#6effcd" font-size="12" font-family="Consolas, monospace" text-anchor="middle">CH₃</text>
+              <text x="240" y=" 40" fill="#6effcd" font-size="12" font-family="Consolas, monospace" text-anchor="middle">CH₃</text>
             </svg>
             <p class="mol-hint">键线式：每条折线的拐点都是一个碳原子，碳上的氢默认省略不画，只把 N、O 这些杂原子标出来。</p>
           </div>
@@ -1691,6 +1817,180 @@
     window.dispatchEvent(new Event('scroll'));
   }, 60);
 })();
+
+  /* ================= 截图编号热区：圆→固定宽高→矩形 拓扑形变 ================= */
+  (function () {
+    var numMap = { '①':'1','②':'2','③':'3','④':'4','⑤':'5' };
+    var PAD_X = 22, PAD_Y = 18;
+    var _currentOpen = null;   // 当前展开的那个 .hot
+    var _savedState = null;    // 收起时还原用
+
+    function parseCaptionNotes(cap) {
+      if (!cap) return {};
+      var map = {};
+      var re = /<b>([①②③④⑤])<\/b>\s*([\s\S]*?)(?=<b>|$)/g;
+      var m;
+      while ((m = re.exec(cap.innerHTML)) !== null) {
+        var n = numMap[m[1]] || m[1];
+        var note = m[2].replace(/<[^>]+>/g, '').trim().replace(/[;；,，。、]+$/g, '').trim();
+        if (note) map[n] = note;
+      }
+      return map;
+    }
+
+    function expand(h) {
+      // 0. 先把元素原始 style 属性保存下来（里面有 left/top 百分比定位，不能清）
+      var originalStyle = h.getAttribute('style') || '';
+
+      // 1. 先把 txt-in 临时暴露出来，测出文字需要多大空间
+      var lbl = h.querySelector('.hot-label');
+      var txtin = h.querySelector('.txt-in');
+      var savedOverflow = { lbl: lbl.style.overflow, txt: txtin.style.overflow };
+      lbl.style.overflow = 'visible';
+      txtin.style.overflow = 'visible';
+      txtin.style.whiteSpace = 'normal';
+      txtin.style.wordBreak = 'break-word';
+      txtin.style.maxWidth = 'none';
+      txtin.style.maxHeight = 'none';
+      txtin.style.opacity = '1';
+      txtin.style.visibility = 'hidden';
+      txtin.style.transform = 'none';
+
+      // 2. 测文字尺寸
+      var probeW = 320;
+      var maxProbe = 600;
+      txtin.style.width = probeW + 'px';
+      var viewW = (window.innerWidth || 1280);
+      var viewH = (window.innerHeight || 800);
+      var maxW = Math.min(maxProbe, viewW * 0.72);
+      var contentW = Math.min(maxW, Math.max(260, Math.min(probeW, txtin.scrollWidth + 2)));
+      txtin.style.width = contentW + 'px';
+      var finalTextH = txtin.scrollHeight;
+
+      var PAD_X = 22, PAD_Y = 18;
+      var boxW = contentW + PAD_X * 2;
+      var boxH = finalTextH + PAD_Y * 2;
+      if (boxH < 110) boxH = 110;
+      if (boxH > viewH * 0.7) boxH = Math.floor(viewH * 0.7);
+
+      // 3. 读初始 viewport 坐标（基于圆的几何中心）
+      var initRect = h.getBoundingClientRect();
+      var cx = initRect.left + initRect.width / 2;
+      var cy = initRect.top + initRect.height / 2;
+
+      // 4. 锚点方向：右半区 → 钉住右下角向左上延伸；否则 → 钉住左上角向右下延伸
+      var left, top;
+      if (cx > viewW / 2) {
+        var anchorRight = cx + 12;
+        var anchorBottom = cy + 12;
+        left = anchorRight - boxW;
+        top  = anchorBottom - boxH;
+      } else {
+        left = cx - 12;
+        top  = cy - 12;
+      }
+      // 边界保护
+      if (left < 10) left = 10;
+      if (left + boxW > viewW - 10) left = viewW - boxW - 10;
+      if (top < 10) top = 10;
+      if (top + boxH > viewH - 10) top = viewH - boxH - 10;
+
+      // 5. 还原 txt-in 临时样式
+      txtin.style.visibility = '';
+      txtin.style.width = '';
+      lbl.style.overflow = savedOverflow.lbl;
+      txtin.style.overflow = savedOverflow.txt;
+
+      // 6. 切换到 position:fixed 并注入具体尺寸 → 触发 transition
+      //    先保存原始 style，展开态全部用内联 style 覆盖
+      h._originalStyle = originalStyle;
+      h.style.position = 'fixed';
+      h.style.left = left + 'px';
+      h.style.top  = top + 'px';
+      h.style.transform = 'none';
+      h.style.width = '40px';
+      h.style.height = '40px';
+      void h.offsetWidth;
+      requestAnimationFrame(function () {
+        h.classList.add('expanded');
+        h.style.width = boxW + 'px';
+        h.style.height = boxH + 'px';
+      });
+      _currentOpen = h;
+    }
+
+    function collapse(h) {
+      h.classList.remove('expanded');
+      // 等过渡跑完，用保存的原始 style 整串还原 → 元素回到 DOM 原始状态
+      setTimeout(function () {
+        // 清掉展开时加的内联属性
+        h.style.position = '';
+        h.style.left = '';
+        h.style.top  = '';
+        h.style.width = '';
+        h.style.height = '';
+        h.style.transform = '';
+        // 还原原始 style（含 left:7%;top:11% 这类定位）
+        if (h._originalStyle !== undefined) {
+          h.setAttribute('style', h._originalStyle);
+          h._originalStyle = undefined;
+        }
+        // 清 txt-in 上的临时 inline style
+        var lbl = h.querySelector('.hot-label');
+        var txtin = h.querySelector('.txt-in');
+        if (lbl) { lbl.style.overflow = ''; }
+        if (txtin) {
+          txtin.style.overflow = '';
+          txtin.style.whiteSpace = '';
+          txtin.style.wordBreak = '';
+          txtin.style.maxWidth = '';
+          txtin.style.maxHeight = '';
+          txtin.style.opacity = '';
+          txtin.style.visibility = '';
+          txtin.style.transform = '';
+          txtin.style.width = '';
+        }
+      }, 50);
+      _currentOpen = null;
+    }
+
+    document.querySelectorAll('figure').forEach(function (fig) {
+      var cap = fig.querySelector('.shot-cap, figcaption');
+      var notes = parseCaptionNotes(cap);
+      fig.querySelectorAll('.hot').forEach(function (h) {
+        var n = h.getAttribute('data-n');
+        var note = notes[n] || '';
+        h.innerHTML =
+          '<span class="hot-label">' +
+            '<span class="txt-num">' + (n || '') + '</span>' +
+            '<span class="txt-in">' + note + '</span>' +
+          '</span>';
+        if (note) {
+          h.addEventListener('click', function (e) {
+            e.stopPropagation();
+            // 收起别的
+            document.querySelectorAll('.hot.expanded').forEach(function (o) {
+              if (o !== h) collapse(o);
+            });
+            if (h.classList.contains('expanded')) {
+              collapse(h);
+            } else {
+              expand(h);
+            }
+          });
+        }
+      });
+    });
+
+    // 点空白收起
+    document.addEventListener('click', function () {
+      if (_currentOpen) collapse(_currentOpen);
+    });
+    // ESC 收起
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && _currentOpen) collapse(_currentOpen);
+    });
+  })();
 </script>
 
 </body>
