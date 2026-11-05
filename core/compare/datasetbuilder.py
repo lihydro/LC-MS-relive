@@ -12,6 +12,8 @@ import pandas as pd
 from scipy.sparse import csr_matrix
 
 DEFAULT_DATASET_NAME = "MassBank"
+NEIGHBOR_THRESHOLD = 0.20   # 强度大于该值视为「大峰」
+NEIGHBOR_DECAY = 1.0        # 邻位抬升系数：i+1 取 a*decay，i+2 取 a*decay^2
 
 from core.DFOO import DFOO, DFML
 from core.compare.datascan import integerize, merge
@@ -161,6 +163,50 @@ class LibraryIndex:
         self.stamp = _dir_stamp(self.parquet_dir)
         return self
 
+    def dot_product_similarity(self, u: np.ndarray, u_norm: float, rows: int) -> np.ndarray:
+        '''
+        用户向量 vs 谱库前 rows 条谱的余弦相似度（单独成函数，便于后续替换相似度度量）
+        :param u: 已补齐到索引长度的用户向量
+        :param u_norm: u 的模长
+        :param rows: 参与比较的谱条数
+        :return: 长度 rows 的相似度数组
+        '''
+        scores = np.asarray(self.matrix[:rows] @ u).ravel()  # 点积（分子）
+        denom = self.norms[:rows] * u_norm                   # 模长积（分母）
+        return np.divide(scores, denom, out=np.zeros_like(scores), where=denom > 0)
+
+    def test_method_similarity(self, u: np.ndarray, u_norm: float, rows: int) -> np.ndarray:
+        '''
+        邻峰加权的余弦相似度（试验版，与 dot_product_similarity 对比）
+
+        动机：大峰（u[i] > NEIGHBOR_THRESHOLD，记为 a）的相邻位点 i+1、i+2 承载
+        同位素 / 峰形信息，应参与打分，且「母峰越强，邻峰越重要」。
+
+        原方案把 i+1、i+2 置为 1/a，存在三个问题，故改为抬升到 a*NEIGHBOR_DECAY^d：
+        1) 单调性反了：1/a 在 (0.2, 1] 上递减，a=0.21 时放大 4.8 倍、a=0.9 时仅 1.1 倍；
+        2) 量纲失守：1/a 最大约 5，超出 [0,1] 强度尺度并抬高 u 的模长，余弦分母失真；
+        3) 覆写丢信息：邻位本就有真实强度，直接赋值会抹掉。
+        改为与原值取 max（只抬不压），且抬升幅度随 a 单调递增、始终落在 [0,1]。
+
+        :param u: 已补齐到索引长度的用户向量（本函数内部复制，不改动调用方）
+        :param u_norm: 原始用户向量模长；仅当无大峰（u 未被改动）时才沿用，否则重算
+        :param rows: 参与比较的谱条数
+        :return: 长度 rows 的相似度数组
+        '''
+        u = np.array(u, dtype=np.float64)                    # 复制，避免污染调用方
+        n = u.size
+        big = np.flatnonzero(u > NEIGHBOR_THRESHOLD)         # 所有大峰的位点
+        if big.size:
+            parents = u[big]                                 # 先快照母峰强度，避免邻峰被当母峰级联
+            for d, factor in ((1, NEIGHBOR_DECAY), (2, NEIGHBOR_DECAY ** 2)):
+                valid = big + d < n                          # 越界的邻位直接丢弃
+                np.maximum.at(u, big[valid] + d, parents[valid] * factor)
+            u_norm = float(np.linalg.norm(u))                # 模长已变，重算
+
+        scores = np.asarray(self.matrix[:rows] @ u).ravel()  # 点积（分子）
+        denom = self.norms[:rows] * u_norm                   # 模长积（分母）
+        return np.divide(scores, denom, out=np.zeros_like(scores), where=denom > 0)
+
     def query(self, user_vec, top_n: int = 10, limit: int = 0):
         '''
         用户向量 vs 全库 → 余弦相似度前 top_n
@@ -178,9 +224,8 @@ class LibraryIndex:
         u_norm = float(np.linalg.norm(u))
 
         rows = n if limit <= 0 else min(n, int(limit))
-        scores = np.asarray(self.matrix[:rows] @ u).ravel()
-        denom = self.norms[:rows] * u_norm
-        sims = np.divide(scores, denom, out=np.zeros_like(scores), where=denom > 0)
+        #sims = self.dot_product_similarity(u, u_norm, rows)
+        sims = self.test_method_similarity(u, u_norm, rows)
 
         k = min(int(top_n), rows)
         if k <= 0:
@@ -252,5 +297,6 @@ if __name__ == "__main__":
     MassBank = DatasetBuilder()
     MassBank.build(limit=1)
     print(MassBank.DFML.file_list[0].data["MS"])
+    MassBank.DFML.check_size()
     #print(MassBank.DFML.file_list[0].name)
     #print(MassBank.DFML.file_list[0].uuid)
