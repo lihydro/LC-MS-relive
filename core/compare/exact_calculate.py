@@ -1,4 +1,5 @@
 '''
+** 初始参照，在完成封装后考虑弃用此模块 **
 高分辨 EI 质谱的精确匹配与分子式推断（万分之一量级，m/z 带小数）
 
 适用范围
@@ -10,7 +11,8 @@
 对外接口（public）
     枚举      initial_try / formular_spell
     同位素    isotope_envelope / group_envelope / isotope_deviation
-    整体分析  analyze_spectrum（逐簇枚举分子式，按「质量误差 + 同位素比」打分排序）
+    整体分析  analyze_spectrum（逐簇枚举分子式，按「质量误差 + 同位素比」打分排序；
+              强度先归一到 0~100，故 threshold 是占基峰的百分比，max_mz 之上的簇跳过枚举）
     分子离子  molecular_ion_candidates（F4-lite：候选排序）
               molecular_ion_verdict（F4：检测 + 判定，证据不足时明确返回不可判定）
 
@@ -49,11 +51,16 @@ EI 的分子离子是 M+•，比中性分子质量低约 0.000549 Da(一个电�
 叠加仪器误差后实测偏差约 0.15~0.7 mDa，故不能用更紧的窗。
 '''
 
-bounds = {          # 人为上限
-    'N': 10,
+bounds = {          # 人为上限：元素个数上限，同时作为枚举剪枝与 passes_rules 判定的同口径上界
+    'N': 10,        # 卤素/Si/F 的取值参考 Kind & Fiehn「Seven Golden Rules」的经验上限
     'O': 20,
     'S': 3,
     'P': 4,
+    'Cl': 5,
+    'Br': 3,
+    'I': 3,
+    'Si': 5,
+    'F': 10,
 }
 
 def max_count(element: str, target_mz: float, fixed: dict = None, mass_number: int = None, strict: bool = False) -> int:
@@ -73,7 +80,11 @@ def max_count(element: str, target_mz: float, fixed: dict = None, mass_number: i
     rest = sum(MONOISOTOPIC_MASS[e] * n for e, n in (fixed or {}).items())
     n = max(0, int((target_mz - rest) // m))
 
-    # 非严格模式下，用 passes_rules 里的经验比例提前收紧上界(提前剪枝, 不改变结果集)
+    cap = bounds.get(element)
+    if cap is not None:                            # 绝对上限：与 passes_rules 同口径，strict 与否都生效
+        n = min(n, cap)
+
+    # 非严格模式下，再用 passes_rules 里的经验比例提前收紧上界(提前剪枝, 不改变结果集)
     # 注意: 只在 C 已确定且 >0 时用 N/C、O/C 上界；无碳情形由 passes_rules 在叶子判定，这里不剪
     if not strict and fixed is not None:
         C = fixed.get("C", 0)
@@ -110,6 +121,10 @@ def passes_rules(mz: float, fixed: dict, strict: bool = False) -> bool:
         else:
             # 无碳时只允许极少数无机/小分子组合
             if sum(fixed.values()) > 12:     return False
+    # 元素绝对个数上限(经验值)：与枚举剪枝(_rest_mass_range/max_count)同口径，strict 与否都生效
+    for e, cap in bounds.items():
+        if fixed.get(e, 0) > cap:
+            return False
     # 氮规则
     mass = round(mz)
     if mass % 2 != N % 2:
@@ -146,17 +161,20 @@ _INF = float("inf")
 def _rest_mass_range(elements: list, i: int, c: float) -> tuple:
     '''
     C = c 时，elements[i:] 与叶节点 H 合计可贡献的质量区间 (下界, 上界)
-    区间由 passes_rules 的经验比例推出，是任何合法解的必要条件；
-    若剩余元素中存在无经验比例约束者(如卤素)，上界视为无穷(不剪枝)
+    区间由 passes_rules 的经验规则推出，是任何合法解的必要条件：
+        元素个数 <= min(C-比经验值 * c, bounds 中的绝对上限)
+    卤素/Si/F 无 C-比约束，但受 bounds 绝对上限限制，故上界仍是有限值(可剪枝)
     '''
     m_h = MONOISOTOPIC_MASS["H"]
     lo = _H_RATIO_LO * m_h * c
     hi = _H_RATIO_HI * m_h * c
     for e in elements[i:]:
         r = _RATIO_HI.get(e)
-        if r is None:
-            return 0.0, _INF
-        hi += r * MONOISOTOPIC_MASS[e] * c
+        cap = bounds.get(e)
+        if r is None and cap is None:
+            return lo, _INF                        # 既无 C-比也无绝对上限，无法剪枝
+        n = cap if r is None else min(r * c, cap if cap is not None else _INF)
+        hi += n * MONOISOTOPIC_MASS[e]
     return lo, hi
 
 
@@ -248,17 +266,34 @@ def _iso_steps(max_k: int, max_halo: int = 12) -> list:
     '''
     同位素台阶候选：a 个 13C(≈+1.003) + b 个重同位素(≈+1.997)
     只认 +1.003 会漏掉卤代物，其丰度最高的峰常是 M+2/M+4... 而被误当作单同位素峰
+    :return: possible isotope mass steps
     '''
-    return sorted({round(a * M1_SPACING + b * HALO_SPACING, 6)
-                   for a in range(0, max_k + 1) for b in range(0, max_halo + 1)} - {0.0})
+    return sorted({round(a * M1_SPACING + b * HALO_SPACING, 6)              # The current resolution can't distinguish the isotope of a specific atom.
+                   for a in range(0, max_k + 1) for b in range(0, max_halo + 1)} - {0.0})   # filter out 0.0
+
+
+def _order_steps(max_k: int) -> list:
+    '''
+    按名义质量偏移 k 分组的同位素台阶候选，即 _iso_steps 中 round(step) == k 者
+    同一名义阶可有多个理论位置，如 k=2 既可能是 2 个 13C(+2.007) 也可能是 1 个重同位素(+1.997)，
+    二者相差约 9.7 mDa 已超过高分辨 tol，故配 M+k 成员时必须逐个尝试，
+    否则 37Cl/34S/81Br 的 M+2 因落在窗外被记成未检出，卤代物/含硫物白丢一档鉴别信息
+    :return: 长度 max_k+1 的列表，[k] 为 k 阶的全部候选台阶 / Da
+    '''
+    out = [[] for _ in range(max_k + 1)]
+    for s in _iso_steps(max_k):
+        k = round(s)
+        if 1 <= k <= max_k:
+            out[k].append(s)
+    return out
 
 
 def _convolve(a: list, b: list, max_k: int) -> list:
     '''
     多项式相乘(截断到 max_k 阶)，用于逐元素累加同位素分布
     '''
-    out = [0.0] * min(len(a) + len(b) - 1, max_k + 1)
-    for i, x in enumerate(a):
+    out = [0.0] * min(len(a) + len(b) - 1, max_k + 1)       # if property, the min is evaluated at runtime
+    for i, x in enumerate(a):                               # i: index of a, x: value of a[i]
         if not x:
             continue
         for j, y in enumerate(b):
@@ -268,7 +303,7 @@ def _convolve(a: list, b: list, max_k: int) -> list:
     return out
 
 
-def isotope_envelope(formula: dict, max_k: int = 3) -> list:
+def isotope_envelope(formula: dict, max_k: int = 3) -> list:        # get theory sequence of the intensity caused by isotope
     '''
     理论同位素包络，按「中子数偏移」分箱(即常规 M+1 / M+2 口径)
     :param formula: {"C": 6, "H": 6}
@@ -276,29 +311,32 @@ def isotope_envelope(formula: dict, max_k: int = 3) -> list:
     :return: [M, M+1, ..., M+max_k] 的相对强度，M 归一为 100
     '''
     dist = [1.0]
-    for e, n in formula.items():
+    for e, n in formula.items():                # e: Element, n: Number of atoms
         n = int(n or 0)
         if n <= 0:
             continue
-        base = min(MASS[e])                       # 单同位素 = 最轻同位素
+        base = min(MASS[e])                       # 单同位素 = 最轻同位素   min(dict.values().keys())   Integer
         proto = [0.0] * (max_k + 1)
-        for a, p in ISOTOPE_ABUNDANCE.get(e, {}).items():
-            k = a - base
+        for a, p in ISOTOPE_ABUNDANCE.get(e, {}).items():       # a: Mass, p: Abundance.
+            # Can't use enumerate(values()) here, because the offset is not continuous, 
+            # the mass offest is from the number of neutrons, and it may be 2
+            # we need to use a - base to get the index of the mass in the proto list
+            k = a - base                            # offset of mass
             if 0 <= k <= max_k:
                 proto[k] += p
-        if sum(proto) <= 0:                       # 无天然丰度数据(如 Tc)
+        if sum(proto) <= 0:                       # some elements have no natural abundance data(like Tc)
             continue
         for _ in range(n):                        # n 个原子的分布 = 单原子分布自卷积 n 次
             dist = _convolve(dist, proto, max_k)
     if dist[0] <= 0:
         return [0.0] * (max_k + 1)
-    return [round(v / dist[0] * 100, 4) for v in dist] + [0.0] * (max_k + 1 - len(dist))
+    return [round(v / dist[0] * 100, 4) for v in dist] + [0.0] * (max_k + 1 - len(dist))    #Ensure M peak is 100%, and the length is max_k + 1
 
 
 def group_envelope(mz_list, intensity_list, tol: float = 0.02, max_k: int = 2,
                    threshold: float = 1.0) -> list:
     '''
-    同位素包络归组(EI，单电荷)：把 m/z 相差 k * M1_SPACING 的峰归到同一个单同位素峰下
+    同位素包络归组(EI，单电荷)：把 m/z 相差某个同位素台阶(k 个 13C 或含重同位素的 +2 台阶)的峰归到同一单同位素峰下
     :param mz_list: 谱图 m/z 列表
     :param intensity_list: 相对强度(0~100)
     :param tol: 与理论间距的容差 / Da，需按分辨率放宽
@@ -307,45 +345,50 @@ def group_envelope(mz_list, intensity_list, tol: float = 0.02, max_k: int = 2,
     :return: [{"mz": 单同位素质量, "intensity": 强度, "ratios": [M+1/M, M+2/M, ...]}, ...]
     '''
     peaks = sorted((mz, inten) for mz, inten in zip(mz_list, intensity_list)
-                   if mz > 0 and inten >= threshold)
-    ms = [p[0] for p in peaks]
+                   if mz > 0 and inten >= threshold)        # filter the peaks, at least 1%. here intensity use value 0~100.
+    ms = [p[0] for p in peaks]          # read mz
 
     # 置信簇筛选：某峰若能由更低的峰 + 某个同位素台阶解释，则它是同位素峰，不作为单同位素候选
-    is_isotope = [False] * len(peaks)
+    is_isotope = [False] * len(peaks)               # assume that none of the elements are isotope
     steps = _iso_steps(max_k)
     for i in range(len(peaks)):
         if is_isotope[i]:
             continue
         for step in steps:
-            lo_v, hi_v = ms[i] + step - tol, ms[i] + step + tol
-            if lo_v > ms[-1]:
+            lo_v, hi_v = ms[i] + step - tol, ms[i] + step + tol         # confirm upper and lower limits
+            if lo_v > ms[-1]:                                           # lower limit is out of range, break
                 break
-            j = bisect.bisect_left(ms, lo_v, i + 1)
-            while j < len(peaks) and ms[j] <= hi_v:
-                is_isotope[j] = True
+            j = bisect.bisect_left(ms, lo_v, i + 1)                     # find the index of the first peak that is greater than lo_v, at least i +1
+            while j < len(peaks) and ms[j] <= hi_v:                     # go through the known mass, just so a candidate mass falls between the upper and lower limits
+                is_isotope[j] = True                                    # we judge that the candidate mass is an isotope peak
                 j += 1
 
-    clusters = []
+    clusters = []                                   # 簇，簇头cluster
+    order_steps = _order_steps(max_k)               # 名义阶 -> 候选台阶，供配 M+k 成员
     for i, (mz, inten) in enumerate(peaks):
         if is_isotope[i]:                         # 同位素峰，跳过
             continue
         ratios = []
         for k in range(1, max_k + 1):
-            target = mz + k * M1_SPACING
+            targets = [mz + s for s in order_steps[k]]   # 同一名义阶的多个理论位置(如 k=2: 2 个 13C / 1 个重同位素)
             best, best_d = None, tol
-            for j in range(i + 1, len(peaks)):
-                d = ms[j] - target
-                if d > tol:
-                    break
-                if d >= -tol and abs(d) <= best_d:
-                    best, best_d = j, abs(d)
-            ratios.append(peaks[best][1] / inten if best is not None else 0.0)
+            if targets:
+                hi = max(targets) + tol
+                j = bisect.bisect_left(ms, min(targets) - tol, i + 1)
+                while j < len(peaks) and ms[j] <= hi:
+                    d = min(abs(ms[j] - t) for t in targets)        # 到任一理论位置最近者
+                    if d <= best_d:
+                        best, best_d = j, d
+                    j += 1
+            ratios.append(peaks[best][1] / inten if best is not None else 0.0)      # seek isotope peak, add them to cluster
         clusters.append({"mz": mz, "intensity": inten, "ratios": ratios})
     return clusters
 
 
 def isotope_deviation(formula: dict, ratios: list, max_k: int = 2) -> float:
     '''
+    compare actual isotope intensity sequence with the theory one,
+    to confirm which element's isotope is the best due to the natural abundance.
     实测与理论同位素强度比的偏差，越小越好
     :param formula: 候选分子式
     :param ratios: 实测 [M+1/M, M+2/M, ...]
@@ -362,9 +405,11 @@ def isotope_deviation(formula: dict, ratios: list, max_k: int = 2) -> float:
     return dev / max(1, n)
 
 
+
 # ── F4-lite: 分子离子推断 ────────────────────────────────────────────────
 # 常见中性丢失（EI 碎片 = M - 丢失），质量由 MONOISOTOPIC_MASS 现算，保证与原子质量同源
-_LOSS_COMP = [
+# prepare and try to find molecule ion candidates
+_LOSS_COMP = [          # molecule use DictMolecule type
     {"H": 1}, {"H": 2}, {"C": 1, "H": 3}, {"N": 1, "H": 2}, {"N": 1, "H": 3},
     {"O": 1, "H": 1}, {"H": 2, "O": 1}, {"C": 2, "H": 2}, {"C": 2, "H": 4},
     {"C": 2, "H": 5}, {"C": 3, "H": 7}, {"C": 4, "H": 9}, {"C": 1, "O": 1},
@@ -372,9 +417,13 @@ _LOSS_COMP = [
     {"N": 1, "O": 2}, {"C": 1, "O": 2}, {"C": 2, "H": 3, "O": 1},
     {"C": 2, "H": 5, "O": 1}, {"S": 1}, {"H": 2, "S": 1}, {"S": 1, "O": 2},
     {"H": 1, "Cl": 1}, {"Cl": 1}, {"Br": 1}, {"H": 1, "Br": 1},
+    # add more short-chain alkanes
+    {"C": 5, "H": 11}, {"C": 6, "H": 13}, {"C": 7, "H": 15}, {"C": 8, "H": 17}, {"C": 9, "H": 19},
+    {"C": 3, "H": 6}, {"C": 4, "H": 8},
+    {"C": 5, "H": 10}, {"C": 6, "H": 12}, {"C": 7, "H": 14}, {"C": 8, "H": 16}, {"C": 9, "H": 18},
 ]
 NEUTRAL_LOSSES = sorted({round(sum(MONOISOTOPIC_MASS[e] * n for e, n in c.items()), 6)
-                         for c in _LOSS_COMP})
+                         for c in _LOSS_COMP})          # calculate the mass of molecule above
 FRAG_TOL = 0.005                     # 碎片丢失匹配容差 / Da
 MAX_FRAG_PEAKS = 60                  # 参与推断的最多碎片数(按强度取前 N)，抑制噪声与组合爆炸
 
@@ -384,24 +433,24 @@ def _is_known_loss(x: float, tol: float = FRAG_TOL) -> bool:
     if x < -tol:
         return False
     i = bisect.bisect_left(NEUTRAL_LOSSES, x - tol)
-    return i < len(NEUTRAL_LOSSES) and NEUTRAL_LOSSES[i] <= x + tol
+    return i < len(NEUTRAL_LOSSES) and NEUTRAL_LOSSES[i] <= x + tol         # The logic is similar to the previous part of function group_envelope
 
 
-def fragment_support(m: float, peaks: list, tol: float = FRAG_TOL) -> float:
+def fragment_support(molecule_mass: float, peaks: list, tol: float = FRAG_TOL) -> float:
     '''
-    把 m 当作分子离子 M+• 时，碎片谱被动解释的程度(强度加权)
-    每个碎片 f 若 m - f 为 0(即 M 峰自身) 或等于常见中性丢失，即认为被解释
-    :param peaks: [(mz, intensity), ...] 按 mz 升序
+    把 molecule_mass 当作分子离子 M+• 时，碎片谱被动解释的程度(强度加权)
+    每个碎片 piece_mass 若 molecule_mass - piece_mass 为 0(即 M 峰自身) 或等于常见中性丢失，即认为被解释
+    :param peaks: [(piece_mass, intensity), ...] 按 piece_mass 升序
     :return: 被解释峰的强度占比 0~1
     '''
-    num = den = 0.0
-    for f, w in peaks:
-        if f > m + tol:
+    num = den = 0.0                                 # sum of intensity of supported peaks, sum of intensity of all peaks
+    for piece_mass, intensity in peaks:
+        if piece_mass > molecule_mass + tol:         # The pieces won't be bigger than the whole
             continue
-        den += w
-        d = m - f
-        if d <= tol or _is_known_loss(d, tol):
-            num += w
+        den += intensity
+        delta = molecule_mass - piece_mass
+        if delta <= tol or _is_known_loss(delta, tol):      # if the signal is itself or a known loss piece
+            num += intensity
     return num / den if den else 0.0
 
 
@@ -424,7 +473,7 @@ def molecular_ion_candidates(mz_list, intensity_list, threshold: float = 1.0,
     :return: 按优先度降序的候选 [{mz, source, support, has_peak, formula, iso_dev, ratios, n_formula}, ...]
     '''
     peaks = sorted((mz, inten) for mz, inten in zip(mz_list, intensity_list)
-                   if mz > 0 and inten >= threshold)
+                   if mz > 0 and inten >= threshold)        # This place can be improved, peaks are calculated in group_envelope.
     if not peaks:
         return []
     if len(peaks) > MAX_FRAG_PEAKS:                # 只保留最强的若干碎片，控制噪声与计算量
@@ -513,21 +562,40 @@ def molecular_ion_verdict(mz_list, intensity_list, threshold: float = 1.0,
                 reason="最高质量置信簇证据不足(缺 M+1 或强度过低)，疑为碎片/噪声或分子离子峰缺失，不予判定")
 
 
+def _to_relative(intensity_list) -> list:
+    '''把任一口径的强度归一到 0~100(相对基峰)：LC-MS mzML 是绝对强度，MSP 是 0~100，parquet 是 0~1'''
+    vals = [float(x) for x in intensity_list]
+    m = max(vals) if vals else 0.0
+    if m <= 0:
+        return [0.0] * len(vals)
+    return [x / m * 100.0 for x in vals]
+
+
 def analyze_spectrum(mz_list, intensity_list, threshold: float = 1.0, tol: float = 0.02,
                      max_k: int = 2, strict: bool = False, mass_tol: float = TOL,
-                     ppm_weight: float = 1.0, iso_weight: float = 50.0) -> list:
+                     ppm_weight: float = 1.0, iso_weight: float = 50.0,
+                     max_mz: float = 600.0) -> list:
     '''
     EI 谱图整体分析：同位素包络归组 -> 逐簇枚举分子式 -> 按「质量误差 + 同位素丰度比」打分
-    :param mz_list / intensity_list: 谱图峰
-    :param threshold: 参与分析的相对强度阈值
+    强度先经 _to_relative 归一到 0~100(相对基峰)，故 threshold 是「占基峰的百分比」，
+    不再受输入是绝对强度(LC-MS mzML)还是 0~100(MSP)/0~1(parquet) 的口径影响。
+    实测(LC-MS 单张 MS1，1390 峰)：逐簇枚举的成本随质量爆炸——单次 initial_try 在
+    m/z 100 约 0.001s、300 约 0.2s、600 约 16s；不设闸时 335 个簇 30s 仍跑不完，
+    按 1% 截断(56 簇)+ 600Da 上限后降到 5.5s。故 max_mz 之上的簇直接跳过枚举。
+    :param mz_list / intensity_list: 谱图峰；强度口径任意，内部会归一化
+    :param threshold: 参与分析的相对强度阈值(占基峰百分比)
     :param tol: 同位素归组的间距容差 / Da
     :param strict: 传给 initial_try 的严格模式
     :param mass_tol: 质量误差窗口 / Da，传给 initial_try
     :param ppm_weight / iso_weight: 两项得分的权重
+    :param max_mz: 质量上限 / Da，超过此值的簇不做枚举(成本随质量爆炸)
     :return: 按 score 升序的候选列表，每项含 mz/formula/ppm/iso_dev/score
     '''
+    rel = _to_relative(intensity_list)
     results = []
-    for c in group_envelope(mz_list, intensity_list, tol=tol, max_k=max_k, threshold=threshold):
+    for c in group_envelope(mz_list, rel, tol=tol, max_k=max_k, threshold=threshold):
+        if c["mz"] > max_mz:                    # 成本随质量爆炸，高质量簇止血跳过
+            continue
         for f in initial_try(c["mz"], strict=strict, tol=mass_tol):
             calc = sum(MONOISOTOPIC_MASS[e] * n for e, n in f.items())
             ppm = (calc - c["mz"]) / c["mz"] * 1e6
@@ -555,6 +623,14 @@ if __name__ == '__main__':
     print(max_count("C", 20.0))                                 # -> 1
     print(max_count("C", 11.0))                                 # -> 0
     '''
-    print(formular_spell(initial_try(test_mz)))
-    print(formular_spell(initial_try(297.0558)))
-
+    # print(formular_spell(initial_try(test_mz)))
+    # print(formular_spell(initial_try(297.0558)))
+    from tool.dataget_kit import get_ms_data_from_mzml
+    ms_data = get_ms_data_from_mzml()
+    mz = ms_data["mz"].tolist()
+    intensity = ms_data["intensity"].tolist()   # LC-MS 是绝对强度，analyze_spectrum 内部会归一到 0~100
+    results = analyze_spectrum(mz, intensity)   # threshold=1%(占基峰) + max_mz=600 止血
+    print("peaks=%d  candidates=%d" % (len(mz), len(results)))
+    for r in results[:10]:
+        print("  m/z %9.4f  %-16s  ppm=%7.2f  iso=%.4f  score=%.4f"
+              % (r["mz"], r["formula"], r["ppm"], r["iso_dev"], r["score"]))
