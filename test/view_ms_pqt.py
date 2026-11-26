@@ -27,7 +27,9 @@ if __name__ == '__main__':
     
     #print(df.keys())
     print(df['raw_original_name'][0])       # 此值为物质名
-    print(df['mz_list'][0])                 # 此值为mz
-    print(df['file_uuid'][0])                   # 此值为uuid
     '''
+    print(df['mz_list'])                 # 此值为mz
+    #print(df['file_uuid'][0])                   # 此值为uuid
+    for i in list(df['mz_list']):
+        print(i)
 

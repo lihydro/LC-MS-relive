@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MassBank3 API 检索 Demo</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 28px 24px 60px;
+    background: radial-gradient(circle at 50% 0%, #0d2439 0%, #071528 45%, #02070f 100%);
+    background-attachment: fixed;
+    font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    color: #e6f4ff;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    letter-spacing: .5px;
+  }
+  h1 span { color: #7fd8ff; }
+
+  .sub {
+    font-size: 13px;
+    color: #7c9cba;
+    margin-bottom: 22px;
+    line-height: 1.7;
+  }
+  .sub code {
+    background: rgba(127,216,255,.1);
+    border: 1px solid rgba(127,216,255,.2);
+    border-radius: 4px;
+    padding: 1px 5px;
+    color: #9fe2ff;
+    font-size: 12px;
+  }
+
+  .panel {
+    background: rgba(12, 40, 66, .42);
+    border: 1px solid rgba(95, 205, 255, .22);
+    border-radius: 12px;
+    padding: 18px 20px 20px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    margin-bottom: 18px;
+  }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+
+  .tab {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(95, 205, 255, .25);
+    background: rgba(6, 24, 42, .5);
+    color: #86a8c4;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .tab:hover { border-color: rgba(127, 216, 255, .55); color: #cbeaff; }
+  .tab.active {
+    background: rgba(32, 122, 190, .35);
+    border-color: #4fb6e8;
+    color: #eafaff;
+    font-weight: 600;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: #86a8c4;
+    margin-bottom: 6px;
+  }
+  .field label em {
+    font-style: normal;
+    color: #5f819c;
+  }
+
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(95, 205, 255, .25);
+    background: rgba(4, 18, 32, .75);
+    color: #e6f4ff;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s;
+  }
+  input:focus, select:focus { border-color: #4fb6e8; }
+
+  .row { display: flex; gap: 12px; }
+  .row > .field { flex: 1; }
+
+  .hint {
+    font-size: 12px;
+    color: #6d8da8;
+    line-height: 1.75;
+    margin-top: -4px;
+  }
+  .hint b { color: #9fe2ff; font-weight: 600; }
+
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+
+  button {
+    padding: 9px 22px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(135deg, #2b8fd1, #1a6398);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: filter .15s;
+  }
+  button:hover { filter: brightness(1.18); }
+  button:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+
+  .link-btn {
+    background: none;
+    color: #7fd8ff;
+    padding: 9px 6px;
+    font-weight: 500;
+  }
+
+  .status { font-size: 12px; color: #86a8c4; }
+  .status.err { color: #ff8f8f; }
+  .status.ok { color: #7fe6a8; }
+
+  .url-box {
+    margin-top: 14px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    color: #9fe2ff;
+    background: rgba(4, 18, 32, .8);
+    border: 1px solid rgba(95, 205, 255, .18);
+    border-radius: 8px;
+    padding: 10px 12px;
+    word-break: break-all;
+    line-height: 1.6;
+  }
+
+  .count-line {
+    font-size: 13px;
+    color: #cbeaff;
+    margin: 16px 0 10px;
+  }
+  .count-line b { color: #7fd8ff; font-size: 16px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(95, 205, 255, .13);
+    vertical-align: top;
+  }
+  th {
+    color: #86a8c4;
+    font-weight: 600;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  td { color: #d8ecfa; }
+  tbody tr:hover { background: rgba(79, 182, 232, .09); }
+  td.acc {
+    font-family: Consolas, "Courier New", monospace;
+    color: #9fe2ff;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  td.acc:hover { text-decoration: underline; }
+  td.score { font-family: Consolas, monospace; color: #7fe6a8; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .empty { color: #6d8da8; font-size: 13px; padding: 18px 0; }
+
+  details { margin-top: 16px; }
+  summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: #86a8c4;
+    outline: none;
+  }
+  pre {
+    margin: 10px 0 0;
+    padding: 12px;
+    max-height: 340px;
+    overflow: auto;
+    background: rgba(3, 12, 22, .85);
+    border: 1px solid rgba(95, 205, 255, .15);
+    border-radius: 8px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #a8d8ef;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .mirror {
+    margin-top: 12px;
+    height: 170px;
+    background: rgba(3, 12, 22, .7);
+    border: 1px solid rgba(95, 205, 255, .15);
+    border-radius: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>MassBank<span>3</span> API 检索 Demo</h1>
+  <div class="sub">
+    直连 <code>https://massbank.eu/MassBank-api</code>（已开放 CORS，<code>access-control-allow-origin: *</code>），
+    三种检索方式：分子式 / 峰位置+强度 / 相似度打分。
+  </div>
+
+  <div class="panel">
+    <div class="tabs">
+      <div class="tab active" data-mode="formula">按分子式</div>
+      <div class="tab" data-mode="peaks">按峰位置+强度</div>
+      <div class="tab" data-mode="similarity">相似度搜索</div>
+      <div class="tab" data-mode="neutral">中性丢失</div>
+    </div>
+
+    <!-- 按分子式 -->
+    <div class="mode" data-mode="formula">
+      <div class="row">
+        <div class="field">
+          <label>formula — 分子式 <em>（Hill 记法，大小写敏感，精确匹配）</em></label>
+          <input type="text" id="f-formula" value="C6H7N5" placeholder="如 C6H7N5">
+        </div>
+        <div class="field">
+          <label>ion_mode — 离子模式 <em>（可选）</em></label>
+          <select id="f-ionmode">
+            <option value="">不限</option>
+            <option value="POSITIVE">POSITIVE</option>
+            <option value="NEGATIVE">NEGATIVE</option>
+          </select>
+        </div>
+      </div>
+      <div class="hint">
+        返回同一分子式的所有记录（含各同分异构体、不同仪器与离子模式）。实测 <b>C6H7N5</b> → 36 条。
+      </div>
+    </div>
+
+    <!-- 按峰位置+强度 -->
+    <div class="mode" data-mode="peaks" hidden>
+      <div class="field">
+        <label>peaks — m/z 列表 <em>（逗号分隔；AND 语义，须同时含有全部峰）</em></label>
+        <input type="text" id="p-peaks" value="147.063,105.033" placeholder="如 147.063,105.033">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>intensity — 相对强度下限 <em>（1–1000，默认 50）</em></label>
+          <input type="number" id="p-intensity" value="50" min="1" max="1000">
+        </div>
+      </div>
+      <div class="hint">
+        布尔包含匹配，<b>不是</b>相似度搜索，且该接口未暴露 m/z 容差参数。
+        实测 <b>147.063,105.033</b> → 2952 条；把强度下限抬到 500 → 54 条。
+      </div>
+    </div>
+
+    <!-- 相似度搜索 -->
+    <div class="mode" data-mode="similarity" hidden>
+      <div class="field">
+        <label>peak_list — 峰对 <em>（格式 m/z;强度，多组用逗号分隔）</em></label>
+        <input type="text" id="s-peaklist" value="147.063;50,105.033;30" placeholder="如 147.063;50,105.033;30">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>peak_list_threshold — 最低相似度 <em>（0–1，必填，缺失会 400）</em></label>
+          <input type="number" id="s-threshold" value="0.7" min="0" max="1" step="0.05">
+        </div>
+      </div>
+      <div class="hint">
+        底层为 matchms 的 <b>CosineGreedy</b> 算法，返回按相似度降序的 accession + score。
+        取到 accession 后再调 <b>/records/{accession}</b> 拿完整峰表。
+      </div>
+    </div>
+
+    <!-- 中性丢失 -->
+    <div class="mode" data-mode="neutral" hidden>
+      <div class="field">
+        <label>neutral_loss — 峰差 m/z 列表 <em>（逗号分隔）</em></label>
+        <input type="text" id="n-loss" value="147.063" placeholder="如 147.063">
+      </div>
+      <div class="hint">按碎片间的质量差（中性丢失）检索。实测 <b>147.063</b> → 3074 条。</div>
+    </div>
+
+    <div class="actions">
+      <button id="run">检索</button>
+      <button class="link-btn" id="browse">查看数据库总量 /records/count</button>
+      <span class="status" id="status"></span>
+    </div>
+
+    <div class="url-box" id="url">—</div>
+  </div>
+
+  <div class="panel">
+    <div class="count-line" id="countLine">尚未检索</div>
+    <div id="results"><div class="empty">点击「检索」开始。</div></div>
+    <details>
+      <summary>原始 JSON 响应</summary>
+      <pre id="raw">—</pre>
+    </details>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var BASE = "https://massbank.eu/MassBank-api";
+  var mode = "formula";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- 切换检索模式 ---------- */
+  var tabs = document.querySelectorAll(".tab");
+  var modes = document.querySelectorAll(".mode");
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      mode = tab.dataset.mode;
+      tabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
+      modes.forEach(function (m) { m.hidden = m.dataset.mode !== mode; });
+      setStatus("");
+    });
+  });
+
+  /* ---------- 拼装请求 URL ---------- */
+  function buildUrl() {
+    var p = new URLSearchParams();
+
+    if (mode === "formula") {
+      var f = $("f-formula").value.trim();
+      if (f) p.append("formula", f);
+      var ion = $("f-ionmode").value;
+      if (ion) p.append("ion_mode", ion);
+      return { url: BASE + "/records?" + p.toString(), render: renderRecords };
+    }
+
+    if (mode === "peaks") {
+      var peaks = $("p-peaks").value.split(",")
+        .map(function (s) { return s.trim(); })
+        .filter(Boolean);
+      if (peaks.length) p.append("peaks", peaks.join(","));   // explode=false → 逗号分隔
+      p.append("intensity", $("p-intensity").value || "50");
+      return { url: BASE + "/records?" + p.toString(), render: renderRecords };
+    }
+
+    if (mode === "similarity") {
+      var list = $("s-peaklist").value.split(",")
+        .map(function (s) { return s.trim(); })
+        .filter(Boolean);
+      if (list.length) p.append("peak_list", list.join(","));
+      p.append("peak_list_threshold", $("s-threshold").value || "0.7");
+      return { url: BASE + "/similarity?" + p.toString(), render: renderSimilarity };
+    }
+
+    // neutral loss
+    var loss = $("n-loss").value.split(",")
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
+    if (loss.length) p.append("neutral_loss", loss.join(","));
+    return { url: BASE + "/records?" + p.toString(), render: renderRecords };
+  }
+
+  /* ---------- 渲染：记录列表 ---------- */
+  function peaksOf(rec) {
+    if (rec.peak && typeof rec.peak.numPeak === "number") return rec.peak.numPeak;
+    return "";
+  }
+
+  function renderRecords(list, render) {
+    if (!Array.isArray(list) || !list.length) {
+      $("results").innerHTML = '<div class="empty">没有匹配到记录。</div>';
+      $("countLine").innerHTML = "命中 <b>0</b> 条记录";
+      return;
+    }
+
+    var html = [
+      "<table><thead><tr>",
+      "<th>accession</th><th>化合物</th><th>分子式</th><th>精确质量</th>",
+      "<th>仪器类型</th><th>MS</th><th>离子模式</th><th>峰数</th>",
+      "</tr></thead><tbody>"
+    ];
+
+    list.forEach(function (rec) {
+      var c = rec.compound || {};
+      var acq = rec.acquisition || {};
+      var ms = acq.mass_spectrometry || {};
+      html.push(
+        "<tr>",
+        '<td class="acc" data-acc="' + esc(rec.accession) + '">' + esc(rec.accession) + "</td>",
+        "<td>" + esc((c.names && c.names[0]) || "—") + "</td>",
+        "<td>" + esc(c.formula || "—") + "</td>",
+        '<td class="num">' + (c.mass != null ? c.mass : "—") + "</td>",
+        "<td>" + esc(acq.instrument_type || "—") + "</td>",
+        "<td>" + esc(ms.ms_type || "—") + "</td>",
+        "<td>" + esc(ms.ion_mode || "—") + "</td>",
+        '<td class="num">' + peaksOf(rec) + "</td>",
+        "</tr>"
+      );
+    });
+
+    html.push("</tbody></table>");
+    $("results").innerHTML = html.join("");
+    $("countLine").innerHTML = "命中 <b>" + list.length + "</b> 条记录（点击 accession 可查看单条完整记录）";
+  }
+
+  /* ---------- 渲染：相似度结果 ---------- */
+  function renderSimilarity(res) {
+    // 响应体形如 { "data": [ { accession, score }, ... ] }
+    var list = Array.isArray(res) ? res : (res.data || res.results || res.similarities || []);
+    if (!list.length) {
+      $("results").innerHTML = '<div class="empty">没有达到阈值的谱图。</div>';
+      $("countLine").innerHTML = "命中 <b>0</b> 条";
+      return;
+    }
+
+    var html = [
+      "<table><thead><tr>",
+      "<th>#</th><th>accession</th><th>相似度得分</th>",
+      "</tr></thead><tbody>"
+    ];
+    list.forEach(function (item, i) {
+      var acc = item.accession || item.id || "";
+      var score = item.score != null ? item.score : item.similarity;
+      html.push(
+        "<tr>",
+        '<td class="num">' + (i + 1) + "</td>",
+        '<td class="acc" data-acc="' + esc(acc) + '">' + esc(acc) + "</td>",
+        '<td class="score">' + (score != null ? Number(score).toFixed(4) : "—") + "</td>",
+        "</tr>"
+      );
+    });
+    html.push("</tbody></table>");
+    $("results").innerHTML = html.join("");
+    $("countLine").innerHTML = "命中 <b>" + list.length + "</b> 条（按相似度降序）";
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function setStatus(text, cls) {
+    var el = $("status");
+    el.textContent = text || "";
+    el.className = "status" + (cls ? " " + cls : "");
+  }
+
+  /* ---------- 请求封装：网络层错误自动重试 ---------- */
+  // massbank.eu 的 DNS 解析偶发失败（ERR_NAME_NOT_RESOLVED），这里退避重试；
+  // HTTP 状态码错误（如缺 peak_list_threshold 的 400）不重试，直接抛出。
+  function fetchJson(url, retries) {
+    var maxTries = retries == null ? 3 : retries;
+    var tried = 0;
+
+    function attempt() {
+      tried++;
+      return fetch(url).then(function (resp) {
+        return resp.text().then(function (text) {
+          if (!resp.ok) {
+            throw new Error("HTTP " + resp.status + " " + resp.statusText +
+              (text ? " — " + text.slice(0, 200) : ""));
+          }
+          return JSON.parse(text);
+        });
+      }).catch(function (err) {
+        var isNetwork = (err instanceof TypeError) ||
+                        /failed to fetch|network|not resolved/i.test(err.message || "");
+        if (isNetwork && tried < maxTries) {
+          setStatus("网络错误，重试 " + tried + "/" + (maxTries - 1) + "…", "err");
+          return new Promise(function (r) { setTimeout(r, 400 * tried); }).then(attempt);
+        }
+        if (isNetwork) {
+          throw new Error("DNS 解析失败（ERR_NAME_NOT_RESOLVED），已重试 " + tried + " 次。" +
+            "请在 hosts 中加一行「141.65.4.130 massbank.eu」，或关闭浏览器「安全 DNS/DoH」。");
+        }
+        throw err;
+      });
+    }
+    return attempt();
+  }
+
+  /* ---------- 发起检索 ---------- */
+  var running = false;
+
+  function run() {
+    if (running) return;
+    var req = buildUrl();
+    $("url").textContent = "GET " + req.url;
+    setStatus("请求中…");
+    running = true;
+    $("run").disabled = true;
+
+    fetchJson(req.url)
+      .then(function (data) {
+        req.render(data);
+        $("raw").textContent = JSON.stringify(data, null, 2).slice(0, 20000);
+        setStatus("完成", "ok");
+      })
+      .catch(function (err) {
+        $("results").innerHTML = '<div class="empty">请求失败：' + esc(err.message) + "</div>";
+        $("countLine").textContent = "检索出错";
+        $("raw").textContent = String(err.stack || err.message || err);
+        setStatus("失败", "err");
+      })
+      .finally(function () {
+        running = false;
+        $("run").disabled = false;
+      });
+  }
+
+  /* ---------- 单条记录详情（点 accession） ---------- */
+  document.addEventListener("click", function (e) {
+    var cell = e.target.closest ? e.target.closest("td.acc") : null;
+    if (!cell || !cell.dataset.acc) return;
+    var acc = cell.dataset.acc;
+    var url = BASE + "/records/" + encodeURIComponent(acc) + "/simple";
+    $("url").textContent = "GET " + url;
+    setStatus("拉取 " + acc + "…");
+    fetchJson(url)
+      .then(function (rec) {
+        $("raw").textContent = JSON.stringify(rec, null, 2).slice(0, 20000);
+        setStatus("已载入 " + acc + "，见下方原始 JSON", "ok");
+      })
+      .catch(function (err) { setStatus("失败：" + err.message, "err"); });
+  });
+
+  /* ---------- 数据库总量 ---------- */
+  $("browse").addEventListener("click", function () {
+    var url = BASE + "/records/count";
+    $("url").textContent = "GET " + url;
+    setStatus("请求中…");
+    fetchJson(url)
+      .then(function (n) {
+        $("raw").textContent = JSON.stringify(n, null, 2);
+        $("countLine").innerHTML = "数据库记录总量：<b>" + esc(n) + "</b>";
+        setStatus("完成", "ok");
+      })
+      .catch(function (err) { setStatus("失败：" + err.message, "err"); });
+  });
+
+  $("run").addEventListener("click", run);
+  document.querySelectorAll("input").forEach(function (input) {
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
+  });
+})();
+</script>
+</body>
+</html>

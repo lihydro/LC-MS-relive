@@ -19,7 +19,7 @@ OUTPUT_ROOT = BASE_DIR / "dataset" / "MassBank"
 PQT_DIR = OUTPUT_ROOT / "PQT"
 MANIFEST_PATH = OUTPUT_ROOT / "manifest.csv"
 
-DEFAULT_MZ_INT_THRESHOLD_RATIO = 0.02
+DEFAULT_MZ_INT_THRESHOLD_RATIO = 0.001     # 0.1% 基峰：原 2% 会把"弱分子离子"的 M+1 同位素卫星一并滤掉，导致共轭分析拿不到 M+1 证据
 
 
 def filter_ms_peaks(mz_arr, int_arr, intensity_ratio=DEFAULT_MZ_INT_THRESHOLD_RATIO):

@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse
 
 from core.compare.datasetbuilder import DEFAULT_DATASET_NAME, get_library_index
 from core.compare.datascan import vectorize_user
+from core.compare.analize_esi import MSdataESI
 from core.app.route.viewer_lcms import (
     LCMS_EXTS,
     PURE_MS_EXTS,
@@ -231,6 +232,13 @@ def compare_library_ms(
     png = plot_library_ms_png(dataset, lib_uuid=uuid, lib_name=name, overwrite=overwrite)
     return FileResponse(png, media_type="image/png")
 
+@router.get("/compare/molecule", summary="质谱分析比对：根据质谱返回分子式")
+def get_molecule(
+    user_spectrum: dict = Query(..., description="用户质谱，格式：{'mz': [...], 'intensity': [...]}"),
+    mode: str = Query("negative", description="ion mode, 'negative' or 'positive'"),
+):
+    d = MSdataESI(user_spectrum["mz"], user_spectrum["intensity"], mode=mode)
+    return {"code": 0, "message": "ok", "data": d.analyze()[:DEFAULT_TOP_N]}
 
 if __name__ == "__main__":
     # 自测：拿谱库里的第 1 条谱冒充用户质谱，应与它自己最相似（相似度 ≈ 1）
